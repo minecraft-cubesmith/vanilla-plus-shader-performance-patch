@@ -101,6 +101,9 @@ def environments() -> list[Environment]:
                     ("everything", {**EVERYTHING, "showFocusPlane": True}, "2", "67"),
                     ("minimal", NOTHING, "2", "67"),
                     ("minimal", NOTHING, "1", "50"),
+                    ("default", {}, "1", "100"),
+                    ("everything", EVERYTHING, "2", "100"),
+                    ("default", {}, "2", "59"),
                 )
             ),
             *((f"preset {i}", {"colorPreset": str(i)}) for i in range(1, 6)),

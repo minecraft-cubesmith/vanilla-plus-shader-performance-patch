@@ -88,7 +88,7 @@ and switches TAA on.
 value.VPDH_UPSCALER.0=Off
 value.VPDH_UPSCALER.1=FSR 1
 value.VPDH_UPSCALER.2=TAAU
-option.VPDH_RENDER_SCALE=Render Scale
+option.VPDH_RENDER_SCALE=Render Resolution
 option.VPDH_RENDER_SCALE.comment=Width and height of the scene before Upscaling. 67 % \
 calculates 45 % of the pixels. Has no effect while Upscaling is off.
 suffix.VPDH_RENDER_SCALE= %
@@ -186,7 +186,7 @@ un solo fotograma y es más borroso. TAAU junta varios, es más nítido y activa
 value.VPDH_UPSCALER.0=Sin reescalado
 value.VPDH_UPSCALER.1=HRR con FSR 1
 value.VPDH_UPSCALER.2=TAAU
-option.VPDH_RENDER_SCALE=Escala de la escena
+option.VPDH_RENDER_SCALE=Resolución de render
 option.VPDH_RENDER_SCALE.comment=Ancho y alto de la escena antes de ampliarla. \
 Con 67 % se calcula el 45 % de los píxeles. Sin reescalado no hace nada.
 suffix.VPDH_RENDER_SCALE= %
@@ -483,7 +483,7 @@ def _configuration_edits(properties: str) -> list[Edit]:
         Edits for both files.
 
     Raises:
-        EditError: If the main settings screen cannot be found.
+        EditError: If the main settings screen or the list of sliders cannot be found.
     """
     screens: list[str] = re.findall(
         pattern=r"^screen=[^\r\n\\]*$",
@@ -492,6 +492,15 @@ def _configuration_edits(properties: str) -> list[Edit]:
     )
     if len(screens) != 1:
         raise EditError(f"{PROPERTIES_PATH}: main settings screen not found")
+
+    # The list spans several lines, which end with a backslash.
+    sliders: list[str] = re.findall(
+        pattern=r"^sliders=.*$",
+        string=re.sub(r"\\\n\s*", "", properties.replace("\r\n", "\n")),
+        flags=re.MULTILINE,
+    )
+    if len(sliders) != 1:
+        raise EditError(f"{PROPERTIES_PATH}: list of sliders not found")
 
     return [
         Insertion(
@@ -508,11 +517,11 @@ def _configuration_edits(properties: str) -> list[Edit]:
             position=Position.END,
             # A later key wins, so the original line stays where it is.
             payload=(
-                f"{screens[0]} [VPDH]\n"
+                f"{screens[0]} [VPDH] [VPDH_PERFORMANCE]\n"
                 "screen.VPDH=VPDH_OVERLAP VPDH_TEXTURES VPDH_REFLECTIONS "
-                "VPDH_NETHER_CLEAR_FOG <empty> VPDH_LIGHT_SECONDS "
-                "VPDH_LIGHT_MAX_SECONDS <empty> [VPDH_PERFORMANCE]\n"
-                "screen.VPDH.columns=1"
+                "VPDH_NETHER_CLEAR_FOG\n"
+                "screen.VPDH.columns=1\n"
+                f"{sliders[0]} VPDH_RENDER_SCALE"
             ),
             purpose="Settings screen for the patch options",
             comment="#",

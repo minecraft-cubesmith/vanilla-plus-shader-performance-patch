@@ -174,7 +174,7 @@ class WorkflowTests(unittest.TestCase):
         module: str = patched["shaders/lib/vpdh/upscaling.glsl"]
         for option, default, values in (
             ("VPDH_UPSCALER", "0", "0 1 2"),
-            ("VPDH_RENDER_SCALE", "67", "50 67 75 85"),
+            ("VPDH_RENDER_SCALE", "67", " ".join(map(str, range(50, 101)))),
         ):
             with self.subTest(option=option):
                 self.assertRegex(
@@ -190,6 +190,23 @@ class WorkflowTests(unittest.TestCase):
                         member=f"\noption.{option}.comment=",
                         container=patched[f"shaders/lang/{language}.lang"],
                     )
+
+    def test_settings_pages(self) -> None:
+        """Both pages are on the main screen, and the old sliders stay sliders."""
+        self.patch()
+        lines: list[str] = (
+            read_zip(path=self.output)["shaders/shaders.properties"]
+            .replace("\r\n", "\n")
+            .splitlines()
+        )
+        self.assertIn(
+            member="screen=<profile> [ATMOS] [VPDH] [VPDH_PERFORMANCE]", container=lines
+        )
+        self.assertIn(
+            member="sliders=fogStart fogFalloff VPDH_RENDER_SCALE", container=lines
+        )
+        page: str = next(line for line in lines if line.startswith("screen.VPDH="))
+        self.assertNotIn(member="VPDH_PERFORMANCE", container=page)
 
     def test_upscaling_edits_vanish_while_off(self) -> None:
         """Every block in an original program depends on the upscaling option."""

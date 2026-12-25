@@ -9,7 +9,7 @@ This repository contains no part of Vanilla Plus. It is an independent project. 
 not affiliated with, endorsed by or supported by RRe36, Iris or Distant Horizons. Please
 do not send problems with patched shaders to them.
 
-> **Status: 0.12.0, tried once in Minecraft.** Version 0.2.0 loaded and ran on Minecraft
+> **Status: 0.13.0, tried once in Minecraft.** Version 0.2.0 loaded and ran on Minecraft
 > 26.4.1 with DH 3.5.0, Vulkan and an NVIDIA card. The options that are new since
 > 0.3.0 have not been tried in the game. Every shader program compiles and
 > links on a real OpenGL driver, and test scenes render correctly outside of the game.
@@ -224,7 +224,8 @@ the copy to match the new archive, for example from `VanillaPlus_v3.3.zip.txt` t
 ### 7. Check that it works
 
 - Terrain continues beyond your render distance, and fog hides only the far end of it.
-- The shader settings have a **Distant Horizons** page at the end of the main screen.
+- The shader settings have the pages **Distant Horizons** and **Performance** at the end of
+  the main screen.
 - If you turn DH rendering off in the DH settings, the fog returns to its original
   distance.
 - The game log has no shader errors.
@@ -239,13 +240,9 @@ The [manual test checklist](docs/manual-testing.md) covers more cases.
 | LOD Textures | On | Block textures on LODs, if Iris and DH provide them |
 | LOD Reflections | On | LODs in reflections. Needs *Reflections* and *Screenspace Reflections*. |
 | Clear Nether Fog | Off | Stretches Nether fog to the DH distance |
-| LOD Light Update at 32 Chunks | 5 s | Time between updates of the LOD light. At other distances it is this value × chunks / 32. |
-| Longest LOD Light Update | 10 s | Upper limit for that time |
 
-The last two need *LOD Light per Face* and *Light Colour Cache* from the Performance page.
-LODs that change and sudden changes of the light always show at once.
-
-The **Performance** page inside it is described [below](#performance-optimizations). The
+They are on the **Distant Horizons** page. Everything about speed, for LODs too, is on the
+separate **Performance** page, which is described [below](#performance-optimizations). The
 texts are available in English and Spanish.
 
 The pack's own fog settings still apply. They are relative to the visible distance, so
@@ -328,7 +325,7 @@ values.
 
 ## Performance optimizations
 
-Open the shader settings and choose **Distant Horizons → Performance**. Iris reloads the
+Open the shader settings and choose **Performance**. Iris reloads the
 shader when you apply a change.
 
 **These keep the image unchanged.** They are off by default and on with `--optimize`.
@@ -364,7 +361,7 @@ resolution.
 | Setting | Values | Effect |
 | --- | --- | --- |
 | Upscaling | Off, FSR 1, TAAU | *FSR 1* enlarges each finished frame. It is softer, but cannot leave trails of its own. *TAAU* spreads samples over several frames. It is sharper, needs a few frames after a turn, and always uses TAA. |
-| Render Scale | 50, 67, 75 or 85 % | Width and height of the scene. That is 25, 45, 56 or 72 % of the pixels. |
+| Render Resolution | Slider from 50 to 100 % | Width and height of the scene. 50 % is a quarter of the pixels, 67 % is 45 % and 75 % is 56 %. At 100 % only the anti-aliasing changes. |
 
 The sharpening of the pack gets stronger while upscaling is on. Vertices, the shadow map,
 cloud map and everything after the upscaler cost the same as before, so the frame rate
@@ -377,6 +374,14 @@ renderer cannot tell whether they help. Compare them in the game.
 | --- | --- | --- |
 | LOD Light per Face | Lights distant terrain once per block face instead of for every pixel. Together with the next option, faces only look their light up in a table. | Glow of textured LODs of lava and lamps varies less within a block |
 | Light Colour Cache | Calculates the colours of sun, sky and block light once per frame instead of for every vertex. With *LOD Light per Face* also tables with all light levels of LODs, every few seconds. | LOD light can be up to 2 % behind |
+
+How often the table with all LOD light is updated can be set too. LODs that change and
+sudden changes of the light always show at once.
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| LOD Light Update at 32 Chunks | 5 s | Time between updates of the LOD light. At other distances it is this value × chunks / 32. |
+| Longest LOD Light Update | 10 s | Upper limit for that time |
 
 **These trade quality for speed.** They always start with the original quality.
 

@@ -15,7 +15,7 @@
 #define VPDH_UPSCALER 0         //[0 1 2]
 
 // Share of the pixels in each direction, in percent.
-#define VPDH_RENDER_SCALE 67    //[50 67 75 85]
+#define VPDH_RENDER_SCALE 67    //[50 51 52 53 54 55 56 57 58 59 60 61 62 63 64 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95 96 97 98 99 100]
 
 #if VPDH_UPSCALER > 0
 
@@ -30,15 +30,7 @@ uniform vec2 vpdhRenderShare;   // the same, relative to the screen
 #endif
 
 // Textures of the game get the sharpness that belongs to the full resolution.
-#if VPDH_RENDER_SCALE == 50
-    #define VPDH_MIP_BIAS -1.0
-#elif VPDH_RENDER_SCALE == 67
-    #define VPDH_MIP_BIAS -0.58
-#elif VPDH_RENDER_SCALE == 75
-    #define VPDH_MIP_BIAS -0.42
-#else
-    #define VPDH_MIP_BIAS -0.23
-#endif
+#define VPDH_MIP_BIAS log2(float(VPDH_RENDER_SCALE) * 0.01)
 
 // Moves a vertex from the whole screen to the corner.
 void vpdh_toCorner(inout vec4 position) {

@@ -47,7 +47,7 @@ Use a world with coast, mountains and explored LODs. Test the plain patch first.
 - [ ] It loads with DH removed and with DH rendering off, and looks like the original.
 - [ ] Switching DH rendering on and off reloads the shader correctly.
 - [ ] All profiles and colour presets work. Existing settings are kept.
-- [ ] The *Distant Horizons* settings page opens and each setting has an effect.
+- [ ] The *Distant Horizons* and *Performance* settings pages open and each setting has an effect.
 
 **Terrain**
 
@@ -84,7 +84,8 @@ Use a world with coast, mountains and explored LODs. Test the plain patch first.
 - [ ] Cloud interval 2 and 4: no visible squares or trails while turning and flying.
 - [ ] Cave option: cave entrances look the same.
 - [ ] Exposure still adapts when you leave a cave.
-- [ ] Upscaling, both kinds, at 50 and 85 %: the picture fills the screen without borders.
+- [ ] *Render Resolution* is a slider from 50 to 100 %.
+- [ ] Upscaling, both kinds, at 50, 73 and 100 %: the picture fills the screen without borders.
       Hand, particles, rain, block outline, sun and moon are in the right place.
 - [ ] Upscaling: water, reflections, fog and clouds line up with the terrain and the LODs.
 - [ ] TAAU: no lasting trails behind mobs, leaves and the hand while turning and walking.

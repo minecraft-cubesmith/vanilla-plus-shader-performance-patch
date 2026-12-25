@@ -13,17 +13,8 @@ from importlib import resources
 
 from vanilla_plus_dh.edits import Edit, Insertion, NewFile, Position
 
-# Percent -> factor for viewports and factor for half-resolution buffers.
-SCALES: dict[int, tuple[str, str]] = {
-    50: ("0.5", "0.25"),
-    67: ("0.67", "0.335"),
-    75: ("0.75", "0.375"),
-    85: ("0.85", "0.425"),
-}
-_DEFAULT_SCALE: int = 67
-
-# The number of different sample positions grows with the size of the gaps to fill.
-_TEMPORAL_PHASES: dict[int, int] = {50: 32, 67: 18, 75: 14, 85: 11}
+# Render scales in percent. The game shows them as a slider.
+SCALES: range = range(50, 101)
 
 _ON: str = "#if VPDH_UPSCALER > 0"
 _WORLDS: tuple[str, ...] = ("world0", "world1", "world-1")
@@ -103,10 +94,11 @@ _TEMPORAL_PIXELS: str = f"""
 # The pack sharpens more if Iris renders with a lower quality setting.
 _SHARPEN: str = f"""
 {_ON}
+#if VPDH_RENDER_SCALE < 60
 #undef MC_RENDER_QUALITY
-#if VPDH_RENDER_SCALE == 50
 #define MC_RENDER_QUALITY 0.5
-#else
+#elif VPDH_RENDER_SCALE <= 90
+#undef MC_RENDER_QUALITY
 #define MC_RENDER_QUALITY 0.75
 #endif
 #endif
@@ -129,23 +121,43 @@ def _read_module(name: str) -> str:
     )
 
 
-def _scale_properties(scale: int) -> str:
-    """Build the part of ``shaders.properties`` for one render scale.
+def _scale_macros(scale: int) -> tuple[str, ...]:
+    """Define what depends on the render scale.
 
-    Iris truncates the size of viewports. ``frac`` is used instead of ``floor`` because
-    the latter exists for two types in Iris' expressions.
+    Iris truncates the size of viewports. Without the small addition, a product that
+    should be a whole number could end up just below it, and one pixel would be missing.
 
     Args:
         scale: Render scale in percent.
 
     Returns:
-        Properties, without the surrounding condition.
+        Lines with macros for ``shaders.properties``.
     """
-    factor, half = SCALES[scale]
-    width: str = f"(viewWidth * {factor} - frac(viewWidth * {factor} + 0.001) + 0.001)"
+    factor: float = scale / 100 + (0.00005 if scale < 100 else 0.0)
+    # The number of sample positions grows with the size of the gaps to fill.
+    phases: int = round(8 * (100 / scale) ** 2)
+    return (
+        f"#define VPDH_SCALE {factor:.5f}",
+        f"#define VPDH_HALF_SCALE {factor / 2:.6f}",
+        f"#define VPDH_PHASES {phases}",
+    )
+
+
+def _properties() -> str:
+    """Build the additions to ``shaders.properties``.
+
+    ``frac`` is used instead of ``floor`` because the latter exists for two types in
+    Iris' expressions.
+
+    Returns:
+        Text for the end of the file.
+    """
+    width: str = (
+        "(viewWidth * VPDH_SCALE - frac(viewWidth * VPDH_SCALE + 0.001) + 0.001)"
+    )
     height: str = width.replace("viewWidth", "viewHeight")
 
-    def jitter(phases: int, reach: str) -> str:
+    def jitter(phases: str, reach: str) -> str:
         """Sample positions of the R2 sequence, spread over ``reach`` pixels."""
         x, y = (
             f"(frac(0.5 + (frameCounter % {phases}) * {step}) - 0.5) * {reach} / {size}"
@@ -153,44 +165,38 @@ def _scale_properties(scale: int) -> str:
         )
         return f"uniform.vec2.taaOffset = vec2({x}, {y})"
 
-    return "\n".join(
-        (
-            f"uniform.vec2.vpdhRenderSize = vec2({width}, {height})",
-            f"uniform.vec2.vpdhRenderShare = "
-            f"vec2({width} / viewWidth, {height} / viewHeight)",
-            *(
-                f"scale.{program}={factor}"
-                for program in ("prepare1", "deferred", "composite1", "composite2")
-            ),
-            f"size.buffer.colortex12={half} {half}",
-            f"size.buffer.colortex13={half} {half}",
-            "#if defined VPDH_HALF_REFLECTIONS && !defined reflectionCaptureEnabled",
-            f"size.buffer.colortex9={half} {half}",
-            "#endif",
-            "#if VPDH_UPSCALER == 1",
-            f"scale.composite8={factor}",
-            # As far as the original offsets reach, but in rendered pixels.
-            jitter(phases=8, reach="1.0"),
-            "#else",
-            jitter(phases=_TEMPORAL_PHASES[scale], reach="2.0"),
-            "#endif",
-        )
-    )
-
-
-def _properties() -> str:
-    """Build the additions to ``shaders.properties``.
-
-    Returns:
-        Text for the end of the file.
-    """
     lines: list[str] = [_ON]
-    for number, scale in enumerate(SCALES):
-        lines.append(f"#{'el' if number else ''}if VPDH_RENDER_SCALE == {scale}")
-        lines.append(_scale_properties(scale=scale))
-    lines += ["#endif", "#endif", "#if VPDH_UPSCALER != 1"]
-    lines += [f"program.{world}/composite8.enabled=false" for world in _WORLDS]
-    lines.append("#endif")
+    for scale in SCALES:
+        lines.append(
+            f"#{'el' if scale > SCALES[0] else ''}if VPDH_RENDER_SCALE == {scale}"
+        )
+        lines += _scale_macros(scale=scale)
+    lines += [
+        "#endif",
+        f"uniform.vec2.vpdhRenderSize = vec2({width}, {height})",
+        "uniform.vec2.vpdhRenderShare = "
+        f"vec2({width} / viewWidth, {height} / viewHeight)",
+        *(
+            f"scale.{program}=VPDH_SCALE"
+            for program in ("prepare1", "deferred", "composite1", "composite2")
+        ),
+        "size.buffer.colortex12=VPDH_HALF_SCALE VPDH_HALF_SCALE",
+        "size.buffer.colortex13=VPDH_HALF_SCALE VPDH_HALF_SCALE",
+        "#if defined VPDH_HALF_REFLECTIONS && !defined reflectionCaptureEnabled",
+        "size.buffer.colortex9=VPDH_HALF_SCALE VPDH_HALF_SCALE",
+        "#endif",
+        "#if VPDH_UPSCALER == 1",
+        "scale.composite8=VPDH_SCALE",
+        # As far as the original offsets reach, but in rendered pixels.
+        jitter(phases="8", reach="1.0"),
+        "#else",
+        jitter(phases="VPDH_PHASES", reach="2.0"),
+        "#endif",
+        "#endif",
+        "#if VPDH_UPSCALER != 1",
+        *(f"program.{world}/composite8.enabled=false" for world in _WORLDS),
+        "#endif",
+    ]
     return "\n".join(lines)
 
 

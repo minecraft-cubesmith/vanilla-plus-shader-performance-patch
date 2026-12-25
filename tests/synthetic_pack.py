@@ -588,7 +588,8 @@ def synthetic_files() -> dict[str, str]:
     files: dict[str, str] = {
         "LICENSE": "Synthetic fixture of vanilla-plus-dh-patcher, MIT license.\n",
         "shaders/shaders.properties": (
-            "screen=<profile> [ATMOS]\nscreen.ATMOS=fogStart\nclouds=off"
+            "screen=<profile> [ATMOS]\nscreen.ATMOS=fogStart\n"
+            "sliders=fogStart \\\n fogFalloff\nclouds=off"
         ),
         "shaders/lang/en_US.lang": "screen.ATMOS=Atmosphere",
         "shaders/lib/head.glsl": _HEAD,
