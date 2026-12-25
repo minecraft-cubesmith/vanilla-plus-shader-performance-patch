@@ -274,7 +274,7 @@ are unusually expensive. They stay off until someone measures them on a graphics
 | Result | LOD pass with 1.3 million vertices: 131 ms per pixel, 136 ms per face, 101 ms with the table. With 3 million: 267, 285 and 217 ms. Software renderer, median of 7. |
 
 Each table is kept for *seconds x chunks / 32*, up to a maximum, unless the light changes
-by more than 2 %. **This interval saves nothing measurable**: one table in every frame took
+by more than 0.5 % in any colour (2 % of the brightness before 0.14.0). **This interval saves nothing measurable**: one table in every frame took
 0.9 ms, and the pass with intervals takes 1.0 ms, because it still has to copy old texels.
 It exists because a user asked for it.
 
@@ -284,6 +284,13 @@ LODs do not use the shadow map, and the rest of their light is constant per face
 old results would save nothing on top of the options above and could lag behind the sun.
 For chunks the expensive part is the shadow map. Iris clears and draws it in every frame,
 and a shader pack cannot skip that or limit it to regions.
+
+### Fewer LOD vertices
+
+A shader pack cannot reduce them. Iris sends the complete buffers of Distant Horizons, and
+the vertex program only runs after that. It could move a vertex out of the picture, which
+saves its pixels but not the vertex. The mod Horizon Cache 0.2.0 does it where it is
+possible: it does not send faces that point away from the camera.
 
 ## Upscaling
 

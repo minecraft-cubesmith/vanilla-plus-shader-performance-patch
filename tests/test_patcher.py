@@ -155,7 +155,7 @@ class WorkflowTests(unittest.TestCase):
                 flags=re.MULTILINE,
             )
         ) - {"VPDH_SETTINGS", "VPDH_OPTIMIZATIONS"}
-        self.assertEqual(first=len(options), second=26)
+        self.assertEqual(first=len(options), second=27)
         for option in options:
             with self.subTest(option=option):
                 self.assertRegex(

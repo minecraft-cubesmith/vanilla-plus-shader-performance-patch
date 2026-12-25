@@ -335,6 +335,7 @@ class Scene:
         self.depth, self.depth_opaque = depth_texture(), depth_texture()
         self.lod, self.lod_opaque = depth_texture(), depth_texture()
         with zipfile.ZipFile(archive) as z:
+            self.pack_properties: str = z.read("shaders/shaders.properties").decode()
             noise: Image.Image = Image.open(
                 io.BytesIO(z.read("shaders/img/noise2D.png"))
             ).convert("RGBA")

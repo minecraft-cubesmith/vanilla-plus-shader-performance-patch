@@ -2,20 +2,21 @@
 
 ## Automated results
 
-Run on 24 December 2026 with Python 3.11 to 3.13 and Mesa 25.2.8 (software renderer, OpenGL 4.5).
+Run on 25 December 2026 with Python 3.11 to 3.13 and Mesa 25.2.8 (software renderer, OpenGL 4.5).
 
 | Check | Result |
 | --- | --- |
 | Unit tests, including one on the official 3.3 archive | All passed |
-| `check_glsl.py`, original | 2376 of 2376 program and option combinations compile and link |
-| `check_glsl.py`, patched and optimized | 2514 of 2514 |
-| `check_core.py`, strict form that Iris uses before SPIR-V | 1344 of 1344 |
+| `check_glsl.py`, original | 4312 of 4312 program and option combinations compile and link |
+| `check_glsl.py`, patched and optimized | 4756 of 4756 |
+| `check_core.py`, strict form that Iris uses before SPIR-V | 2500 of 2500 |
 | `check_equivalence.py`, programs without DH | 704 of 704 shaders identical after preprocessing |
 | `check_equivalence.py`, shadow optimization | No pixel differs |
 | `check_equivalence.py`, rewritten clouds, waves, stars and light data | 8 of 8 frames identical |
 | `check_equivalence.py`, LOD light from the table, random light levels and colours | At most 0.17 % of the brightest value |
 | `check_equivalence.py`, buffers of geometry programs | None changes its size or format. Finds the conflict with rain of 0.10.0 and 0.11.0. |
 | `check_equivalence.py`, LOD light tables | Updated after 2.5, 5 and 10 s, and 10 s beyond 64 chunks, and at once when night falls |
+| `measure_flicker.py`, colour of LOD faces in 8 consecutive frames | Changes by at most 0.09 of 255 on average. 3.13 without the fade |
 | `measure_quality.py`, two-step bloom | Largest difference 0.25 of 255 |
 | `measure_quality.py`, half-resolution clouds | PSNR 55.5 and 58.4 dB, averaged over 16 frames |
 | `measure_quality.py`, cave option on terrain with sky light | No pixel differs |

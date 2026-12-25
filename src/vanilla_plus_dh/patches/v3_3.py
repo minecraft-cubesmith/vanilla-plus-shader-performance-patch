@@ -28,6 +28,7 @@ _MODULES: dict[str, str] = {
     "lod_face_surface.glsl": "Lighting per LOD face, fragment stage",
     "lod_table_vertex.glsl": "LOD light from a table, vertex stage",
     "lod_table_surface.glsl": "LOD light from a table, fragment stage",
+    "lod_texture.glsl": "Block textures of LODs without flicker",
     "lod_surface.glsl": "Clipping, texture and opacity of LOD surfaces",
     "chunk_translucent.glsl": "Stops chunk water from blending over LOD water",
     "composite_depth.glsl": "Merges LOD depth into the main composite pass",
@@ -66,6 +67,13 @@ option.VPDH_OVERLAP.comment=Blocks in which both chunks and LODs are drawn. \
 Raise it if you see gaps between them.
 option.VPDH_TEXTURES=LOD Textures
 option.VPDH_TEXTURES.comment=Block textures on LODs. Needs Iris 1.11.4 or newer.
+option.VPDH_TEXTURE_FADE=Distant LOD Textures
+option.VPDH_TEXTURE_FADE.comment=Steady fades a texture into the colour of its block \
+before it starts to flicker. More Detail keeps it a little longer. Unfiltered never \
+fades it and changes in each frame.
+value.VPDH_TEXTURE_FADE.0=Unfiltered
+value.VPDH_TEXTURE_FADE.1=More Detail
+value.VPDH_TEXTURE_FADE.2=Steady
 option.VPDH_REFLECTIONS=LOD Reflections
 option.VPDH_REFLECTIONS.comment=Reflect LODs in water. Needs Reflections and \
 Screenspace Reflections.
@@ -164,6 +172,13 @@ Auméntalo si ves huecos entre ellos.
 option.VPDH_TEXTURES=Texturas en los LOD
 option.VPDH_TEXTURES.comment=Texturas de bloque en los LOD. Necesita Iris 1.11.4 \
 o posterior.
+option.VPDH_TEXTURE_FADE=Texturas de LOD lejanas
+option.VPDH_TEXTURE_FADE.comment=Estable funde cada textura con el color de su bloque \
+antes de que empiece a parpadear. Más detalle la conserva un poco más lejos. Sin \
+filtrar no la funde nunca y cambia en cada fotograma.
+value.VPDH_TEXTURE_FADE.0=Sin filtrar
+value.VPDH_TEXTURE_FADE.1=Más detalle
+value.VPDH_TEXTURE_FADE.2=Estable
 option.VPDH_REFLECTIONS=Reflejos de los LOD
 option.VPDH_REFLECTIONS.comment=Refleja los LOD en el agua. Necesita Reflections \
 y Screenspace Reflections.
@@ -518,7 +533,8 @@ def _configuration_edits(properties: str) -> list[Edit]:
             # A later key wins, so the original line stays where it is.
             payload=(
                 f"{screens[0]} [VPDH] [VPDH_PERFORMANCE]\n"
-                "screen.VPDH=VPDH_OVERLAP VPDH_TEXTURES VPDH_REFLECTIONS "
+                "screen.VPDH=VPDH_OVERLAP VPDH_TEXTURES VPDH_TEXTURE_FADE "
+                "VPDH_REFLECTIONS "
                 "VPDH_NETHER_CLEAR_FOG\n"
                 "screen.VPDH.columns=1\n"
                 f"{sliders[0]} VPDH_RENDER_SCALE"

@@ -61,23 +61,28 @@ layout(location = 0) out vec4 vpdhCachedLight;
     // Black would hide how much light there is, and a bright surface could glow.
     const float vpdhDark = 1e-4;
 
-    // Time and brightness of sun, sky and block light, to compare with later frames.
-    vec4 vpdh_state() {
-        return vec4(frameTimeCounter + 1.0, getLuma(directColor),
-                    getLuma(vpdhPalette[2]), getLuma(vpdhPalette[3]));
+    // Time and the colours of sun, sky and block light, to compare with later frames.
+    float vpdh_state(int entry) {
+        if (entry == 0) return frameTimeCounter + 1.0;
+        if (entry < 4) return directColor[entry - 1];
+        if (entry < 7) return vpdhPalette[2][entry - 4];
+        return vpdhPalette[3][entry - 7];
     }
 
-    bool vpdh_isDue(vec4 now, int firstRow, float chunks) {
-        vec4 old = vec4(texelFetch(colortex15, ivec2(0, firstRow), 0).a,
-                        texelFetch(colortex15, ivec2(1, firstRow), 0).a,
-                        texelFetch(colortex15, ivec2(2, firstRow), 0).a,
-                        texelFetch(colortex15, ivec2(3, firstRow), 0).a);
+    // The tables change at different times. The tolerance is so small that neither the
+    // moment of a change nor the border between two tables can be seen.
+    bool vpdh_isDue(int firstRow, float chunks) {
+        float before = texelFetch(colortex15, ivec2(0, firstRow), 0).a;
         float wait = min(float(VPDH_LIGHT_SECONDS) * chunks / 32.0,
                          float(VPDH_LIGHT_MAX_SECONDS));
         // The clock starts again after an hour, so it can also go back.
-        if (old.x < 0.5 || abs(now.x - old.x) >= wait) return true;
-        vec3 change = abs(now.yzw - old.yzw);
-        return any(greaterThan(change, 0.02 * max(now.yzw, old.yzw) + 1e-5));
+        if (before < 0.5 || abs(vpdh_state(0) - before) >= wait) return true;
+        for (int entry = 1; entry < 10; ++entry) {
+            float now = vpdh_state(entry);
+            float old = texelFetch(colortex15, ivec2(entry, firstRow), 0).a;
+            if (abs(now - old) > 0.005 * max(now, old) + 1e-5) return true;
+        }
+        return false;
     }
 
     vec3 vpdh_tableEntry(int column, int row) {
@@ -108,10 +113,9 @@ void main() {
         uv = vec2(0.0);
 
         int table = (cell.y - 1) / 18;
-        vec4 now = vpdh_state();
-        if (vpdh_isDue(now, 1 + table * 18, float(16 << table))) {
+        if (vpdh_isDue(1 + table * 18, float(16 << table))) {
             vpdhCachedLight = vec4(vpdh_tableEntry(cell.x, (cell.y - 1) % 18),
-                                   now[min(cell.x, 3)]);
+                                   vpdh_state(min(cell.x, 9)));
         } else {
             vpdhCachedLight = texelFetch(colortex15, cell, 0);
         }

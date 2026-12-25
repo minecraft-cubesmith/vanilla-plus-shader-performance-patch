@@ -53,6 +53,33 @@ bool dh_hasTexture() { return vpdhTestHasTexture; }
 vec4 dh_sampleTexture() { return vpdhTestTile; }
 """
 
+# The LOD texture functions of Iris 1.12.4 for a single tile. FRACT is what Iris applies
+# to the block position before it calculates derivatives. DH itself applies nothing.
+TILE_VERTEX_PRELUDE: str = """
+uniform vec3 vpdhTestCamera;
+out vec3 vpdhTestPosition;
+flat out vec3 vpdhTestNormal;
+"""
+TILE_VERTEX_START: str = """
+    vpdhTestPosition = gl_Vertex.xyz + vpdhTestCamera;
+    vpdhTestNormal = gl_Normal;
+"""
+TILE_FRAGMENT_PRELUDE: str = """
+uniform sampler2D dhBlockAtlas;
+in vec3 vpdhTestPosition;
+flat in vec3 vpdhTestNormal;
+bool dh_hasTexture() { return true; }
+vec4 dh_sampleTexture() {
+    vec3 pos = FRACT(vpdhTestPosition);
+    vec2 faceUv = vpdhTestNormal.y > 0.5 ? pos.xz : vpdhTestNormal.y < -0.5
+                ? vec2(pos.x, 1.0 - pos.z) : abs(vpdhTestNormal.x) > 0.5
+                ? vec2(pos.z, 1.0 - pos.y) : vec2(pos.x, 1.0 - pos.y);
+    vec2 tileScale = 16.0 / vec2(textureSize(dhBlockAtlas, 0));
+    return textureGrad(dhBlockAtlas, fract(faceUv) * tileScale,
+                       dFdx(faceUv) * tileScale, dFdy(faceUv) * tileScale);
+}
+"""
+
 _INCLUDE: re.Pattern[str] = re.compile(
     pattern=r'^[ \t]*#include[ \t]+"([^"]+)"[^\n]*$', flags=re.MULTILINE
 )
@@ -100,11 +127,13 @@ class Environment:
         distant_horizons: Whether DH is installed and enabled.
         textures: Whether Iris offers LOD textures.
         options: Option overrides. Booleans switch a define, strings set a value.
+        tiles: Whose LOD texture function to use, "iris" or "dh". Empty for a constant.
     """
 
     name: str
     distant_horizons: bool = True
     textures: bool = True
+    tiles: str = ""
     options: dict[str, bool | str] = field(default_factory=dict)
 
 
@@ -202,9 +231,19 @@ class ShaderPack:
             f"#define {key} {value}\n" for key, value in macros.items()
         )
         if PurePosixPath(name).name.startswith("dh_"):
-            prelude += (
-                DH_VERTEX_PRELUDE if name.endswith(".vsh") else DH_FRAGMENT_PRELUDE
-            )
+            vertex: bool = name.endswith(".vsh")
+            if not environment.tiles:
+                prelude += DH_VERTEX_PRELUDE if vertex else DH_FRAGMENT_PRELUDE
+            elif vertex:
+                prelude += DH_VERTEX_PRELUDE + TILE_VERTEX_PRELUDE
+                # The source also holds the entry points of variants that are not used.
+                text = text.replace(
+                    "void main() {", f"void main() {{{TILE_VERTEX_START}"
+                )
+            else:
+                prelude += TILE_FRAGMENT_PRELUDE.replace(
+                    "FRACT", "fract" if environment.tiles == "iris" else ""
+                )
 
         version: re.Match[str] | None = re.search(
             pattern=r"^[ \t]*#version[^\n]*\n", string=text, flags=re.MULTILINE

@@ -9,7 +9,7 @@ This repository contains no part of Vanilla Plus. It is an independent project. 
 not affiliated with, endorsed by or supported by RRe36, Iris or Distant Horizons. Please
 do not send problems with patched shaders to them.
 
-> **Status: 0.13.0, tried once in Minecraft.** Version 0.2.0 loaded and ran on Minecraft
+> **Status: 0.14.0, tried once in Minecraft.** Version 0.2.0 loaded and ran on Minecraft
 > 26.4.1 with DH 3.5.0, Vulkan and an NVIDIA card. The options that are new since
 > 0.3.0 have not been tried in the game. Every shader program compiles and
 > links on a real OpenGL driver, and test scenes render correctly outside of the game.
@@ -238,6 +238,7 @@ The [manual test checklist](docs/manual-testing.md) covers more cases.
 | --- | --- | --- |
 | LOD Overlap | 16 blocks | Zone where chunks and LODs are both drawn |
 | LOD Textures | On | Block textures on LODs, if Iris and DH provide them |
+| Distant LOD Textures | Steady | Where a texture fades into the colour of its block. *Steady* stops LOD faces from changing in each frame, *More Detail* keeps textures a little longer, *Unfiltered* is what Iris does |
 | LOD Reflections | On | LODs in reflections. Needs *Reflections* and *Screenspace Reflections*. |
 | Clear Nether Fog | Off | Stretches Nether fog to the DH distance |
 
@@ -373,7 +374,7 @@ renderer cannot tell whether they help. Compare them in the game.
 | Setting | What it does | What can look different |
 | --- | --- | --- |
 | LOD Light per Face | Lights distant terrain once per block face instead of for every pixel. Together with the next option, faces only look their light up in a table. | Glow of textured LODs of lava and lamps varies less within a block |
-| Light Colour Cache | Calculates the colours of sun, sky and block light once per frame instead of for every vertex. With *LOD Light per Face* also tables with all light levels of LODs, every few seconds. | LOD light can be up to 2 % behind |
+| Light Colour Cache | Calculates the colours of sun, sky and block light once per frame instead of for every vertex. With *LOD Light per Face* also tables with all light levels of LODs, every few seconds. | LOD light can be up to 0.5 % behind |
 
 How often the table with all LOD light is updated can be set too. LODs that change and
 sudden changes of the light always show at once.
@@ -490,6 +491,7 @@ uv run --extra gl-tools python tools/check_core.py PATCHED.zip
 uv run --extra gl-tools python tools/check_equivalence.py ORIGINAL.zip PATCHED.zip
 uv run --extra gl-tools python tools/measure_passes.py PATCHED.zip
 uv run --extra gl-tools python tools/measure_quality.py PATCHED.zip
+uv run --extra gl-tools python tools/measure_flicker.py PATCHED.zip
 uv run --extra gl-tools python tools/measure_upscaling.py PATCHED.zip
 uv run --extra gl-tools python tools/render_scene.py PATCHED.zip OUTPUT_FOLDER
 ```

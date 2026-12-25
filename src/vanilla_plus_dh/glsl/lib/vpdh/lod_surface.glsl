@@ -26,6 +26,10 @@ uniform float far;
     uniform sampler2D depthtex1;
 #endif
 
+#if defined DISTANT_HORIZONS_TEXTURES && defined VPDH_TEXTURES
+    #include "/lib/vpdh/lod_texture.glsl"
+#endif
+
 // Discards fragments that real chunks cover, then prepares the LOD base colour.
 // The colour is still sRGB here: the pack linearises it afterwards.
 void vpdh_prepareSurface(inout vec4 color) {
@@ -40,7 +44,7 @@ void vpdh_prepareSurface(inout vec4 color) {
     #if defined DISTANT_HORIZONS_TEXTURES && defined VPDH_TEXTURES
         // Tiles are stored relative to mid grey, as described in the Iris docs.
         if (dh_hasTexture()) {
-            vec4 tile = dh_sampleTexture();
+            vec4 tile = vpdh_sampleTile(vpdhScenePos);
             color.rgb *= mix(vec3(1.0), 2.0 * tile.rgb, tile.a);
             color.rgb = saturate(color.rgb);
         }

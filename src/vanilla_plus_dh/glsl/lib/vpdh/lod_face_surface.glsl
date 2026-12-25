@@ -21,6 +21,10 @@ flat in vec4 vpdhFaceLighting;
 
 uniform float far;
 
+#if defined DISTANT_HORIZONS_TEXTURES && defined VPDH_TEXTURES
+    #include "/lib/vpdh/lod_texture.glsl"
+#endif
+
 void main() {
     #if VPDH_UPSCALER > 0
         if (vpdh_isUnused()) return;
@@ -32,7 +36,7 @@ void main() {
     vec3 color = vpdhFaceColor;
     #if defined DISTANT_HORIZONS_TEXTURES && defined VPDH_TEXTURES
         if (dh_hasTexture()) {
-            vec4 tile = dh_sampleTexture();
+            vec4 tile = vpdh_sampleTile(vpdhScenePos);
             color = saturate(color * mix(vec3(1.0), 2.0 * tile.rgb, tile.a));
         }
     #endif

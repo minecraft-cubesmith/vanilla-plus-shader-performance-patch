@@ -118,3 +118,28 @@ only.
 
 The DH source code on GitLab could not be reached either. Statements about DH come from the
 Iris source and from the DH release page.
+
+## LOD textures that change in each frame
+
+Iris 1.12.4 replaces the texture function of DH. DH calculates the derivatives of the block
+position and only then takes its fractional part. Iris does it the other way round in
+`dh_blockFaceUv`, so a derivative that crosses the border of a block is wrong. Once a pixel
+covers about a block, almost all of them are, and the mipmap is random. The offset of the
+anti-aliasing changes which one it is in each frame.
+
+A pack cannot replace that function, and names that begin with `iris_` are refused.
+`lod_texture.glsl` therefore calculates how many blocks a pixel covers from the position on
+the LOD, and fades the texture into the LOD colour between 1/8 and 1/2 block per pixel.
+DH stores textures relative to their average colour, so this is what the smallest mipmap
+would show.
+
+Average change of a pixel between two frames, in steps of 1/255, from
+`tools/measure_flicker.py` with a noisy test texture and 1280 x 720 pixels:
+
+| Distance in blocks | 192 to 256 | 256 to 384 | 384 to 768 |
+| --- | --- | --- | --- |
+| Without textures | 0.01 | 0.03 | 0.02 |
+| Function of Iris (*Unfiltered*) | 1.19 | 1.24 | 3.13 |
+| Function of DH | 0.97 | 0.87 | 0.08 |
+| *More Detail* | 0.51 | 0.24 | 0.02 |
+| *Steady* | 0.07 | 0.03 | 0.02 |

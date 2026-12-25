@@ -12,6 +12,10 @@
 // Tile block textures over the LODs. Needs Iris 1.11.4 or newer.
 #define VPDH_TEXTURES
 
+// Where the textures of LODs fade into the plain colour. 2 is steady, 1 keeps them for
+// longer, 0 never fades them and flickers, like Iris on its own.
+#define VPDH_TEXTURE_FADE 2     //[0 1 2]
+
 // Let water and other reflective surfaces reflect the LODs.
 #define VPDH_REFLECTIONS
 
