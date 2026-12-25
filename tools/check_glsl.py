@@ -88,6 +88,21 @@ def environments() -> list[Environment]:
                 "simple resource pack reflections",
                 {**EVERYTHING, "roughReflectionsEnabled": False},
             ),
+            *(
+                (
+                    f"{label_}, upscaler {mode}, {scale} %",
+                    {**extra, "VPDH_UPSCALER": mode, "VPDH_RENDER_SCALE": scale},
+                )
+                for label_, extra, mode, scale in (
+                    ("default", {}, "1", "67"),
+                    ("default", {}, "2", "50"),
+                    ("everything, fast", {**EVERYTHING, **FAST}, "1", "85"),
+                    ("fancy, fast", {**FANCY, **FAST}, "2", "75"),
+                    ("everything", {**EVERYTHING, "showFocusPlane": True}, "2", "67"),
+                    ("minimal", NOTHING, "2", "67"),
+                    ("minimal", NOTHING, "1", "50"),
+                )
+            ),
             *((f"preset {i}", {"colorPreset": str(i)}) for i in range(1, 6)),
         ):
             result.append(

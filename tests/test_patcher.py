@@ -21,6 +21,7 @@ from vanilla_plus_dh.errors import (
     OutputError,
     UnsupportedVersionError,
 )
+from vanilla_plus_dh.optimizations import upscaling_v3_3
 from vanilla_plus_dh.patcher import PatchRequest, PatchResult
 from vanilla_plus_dh.patches import VERSION_PATCHES, VersionPatch
 from vanilla_plus_dh.validation import MANIFEST_NAME, file_sha256
@@ -166,6 +167,40 @@ class WorkflowTests(unittest.TestCase):
                     self.assertIn(member=f"\noption.{option}=", container=text)
                     self.assertIn(member=f"\noption.{option}.comment=", container=text)
 
+    def test_upscaling_starts_switched_off(self) -> None:
+        """The choice between the upscalers is on the screen, and off by default."""
+        self.patch(optimize=True)
+        patched: dict[str, str] = read_zip(path=self.output)
+        module: str = patched["shaders/lib/vpdh/upscaling.glsl"]
+        for option, default, values in (
+            ("VPDH_UPSCALER", "0", "0 1 2"),
+            ("VPDH_RENDER_SCALE", "67", "50 67 75 85"),
+        ):
+            with self.subTest(option=option):
+                self.assertRegex(
+                    text=module,
+                    expected_regex=rf"#define {option} {default}\s+//\[{values}\]",
+                )
+                self.assertRegex(
+                    text=patched["shaders/shaders.properties"],
+                    expected_regex=rf"(?m)^screen\.VPDH_PERFORMANCE=.*\b{option}\b",
+                )
+                for language in ("en_US", "es_ES"):
+                    self.assertIn(
+                        member=f"\noption.{option}.comment=",
+                        container=patched[f"shaders/lang/{language}.lang"],
+                    )
+
+    def test_upscaling_edits_vanish_while_off(self) -> None:
+        """Every block in an original program depends on the upscaling option."""
+        for edit in upscaling_v3_3.build_edits():
+            if not isinstance(edit, Insertion) or not edit.path.endswith("sh"):
+                continue
+            # This one only closes the condition of another edit.
+            if edit.identifier != "up-upscaler-end":
+                with self.subTest(path=edit.path, edit=edit.identifier):
+                    self.assertIn(member="VPDH_UPSCALER", container=edit.payload)
+
     def test_cloud_pass_replaces_the_outputs_it_includes(self) -> None:
         """Iris uses the last output comment, so it has to follow the include."""
         self.patch()
@@ -257,7 +292,7 @@ class WorkflowTests(unittest.TestCase):
         def damage_other(root: Path, edits: tuple[object, ...]) -> None:
             """Change a file without edits."""
             apply_edits(root=root, edits=edits)
-            (root / "shaders/lib/head.glsl").write_text(data="")
+            (root / "shaders/lib/util/colorspace.glsl").write_text(data="")
 
         def add_file(root: Path, edits: tuple[object, ...]) -> None:
             """Create an unplanned file."""
@@ -300,7 +335,9 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn(
             member="+++ patched/shaders/world0/composite1.fsh", container=diff
         )
-        self.assertNotIn(member="patched/shaders/lib/head.glsl", container=diff)
+        self.assertNotIn(
+            member="patched/shaders/lib/util/colorspace.glsl", container=diff
+        )
         self.assertFalse(
             expr=any(
                 line.startswith("-") and not line.startswith("--- ")

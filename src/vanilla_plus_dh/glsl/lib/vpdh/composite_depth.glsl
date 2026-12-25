@@ -33,7 +33,11 @@ void vpdh_resolveDepth(inout vec2 depth, inout vec3 front, inout vec3 back) {
 
     #ifdef VPDH_CLOUD_PASS
         // This pass has half the resolution and runs before any water is drawn.
-        ivec2 pixel = ivec2(uv * vec2(textureSize(dhDepthTex0, 0)));
+        #if VPDH_UPSCALER > 0
+            ivec2 pixel = ivec2(uv * vpdhRenderSize);
+        #else
+            ivec2 pixel = ivec2(uv * vec2(textureSize(dhDepthTex0, 0)));
+        #endif
         float lodFront = texelFetch(dhDepthTex0, pixel, 0).x;
         float lodBack = lodFront;
     #else

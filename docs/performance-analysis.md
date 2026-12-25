@@ -285,6 +285,28 @@ old results would save nothing on top of the options above and could lag behind 
 For chunks the expensive part is the shadow map. Iris clears and draws it in every frame,
 and a shader pack cannot skip that or limit it to regions.
 
+## Upscaling
+
+`VPDH_UPSCALER` and `VPDH_RENDER_SCALE`. The scene fills the lower left corner of the
+buffers. Iris' `scale.<program>` directive shrinks the viewports of the passes before the
+upscaler, vertices are moved to the corner, and reads from the buffers are converted.
+The FSR mode runs the anti-aliasing of the pack in the corner and then EASU. The TAAU mode
+replaces both with one pass.
+
+`tools/measure_upscaling.py` compares each mode with a supersampled image of the test
+scene (PSNR, higher is closer). The full resolution reaches 37.9 dB standing still and
+35.6 dB while moving.
+
+| Scale | FSR 1, still | TAAU, still | FSR 1, moving | TAAU, moving |
+| --- | --- | --- | --- | --- |
+| 50 % | 32.1 dB | 34.4 dB | 30.8 dB | 32.6 dB |
+| 67 % | 33.8 dB | 36.5 dB | 32.6 dB | 33.8 dB |
+| 75 % | 34.8 dB | 37.4 dB | 33.3 dB | 34.2 dB |
+| 85 % | 35.5 dB | 38.1 dB | 34.1 dB | 34.9 dB |
+
+The speed was not measured on a graphics card. The software renderer spends most of its
+time on vertices, so its times say nothing about it.
+
 ## Implemented, adjustable quality
 
 | Option | Reason | Visual effect |

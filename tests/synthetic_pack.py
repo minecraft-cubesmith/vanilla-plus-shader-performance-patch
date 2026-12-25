@@ -17,7 +17,7 @@ from vanilla_plus_dh.patches import VersionPatch, v3_3
 from vanilla_plus_dh.validation import SupportedVersion, content_sha256
 
 _HEAD: str = """
-#define taaEnabled
+#include "/settings.glsl"
 #define reflectionsEnabled
 #define screenspaceReflectionsEnabled
 #define shadowMapResolution 1024
@@ -139,11 +139,84 @@ void main() {
 """
 
 _FORWARD_VERTEX: str = """
-#include "/lib/atmos/colorsDefault.glsl"
+#include "/lib/head.glsl"
+#include "/lib/atmos/@PALETTE@.glsl"
+
+uniform vec2 taaOffset;
 
 void main() {
     gl_Position = gl_Vertex;
+    #ifdef taaEnabled
+        gl_Position.xy += taaOffset * gl_Position.w;
+    #endif
     getColorPalette();
+}
+"""
+
+_LINE: str = """
+#include "/lib/head.glsl"
+#if MODE == 0
+out vec4 tint;
+
+uniform vec2 taaOffset;
+
+void main() {
+    gl_Position = gl_Vertex;
+    #ifdef taaEnabled
+        gl_Position.xy += taaOffset * gl_Position.w;
+    #endif
+    tint = vec4(1.0);
+}
+#else
+layout(location = 0) out vec4 sceneAlbedo;
+
+in vec4 tint;
+
+void main() {
+    vec4 sceneColor = tint;
+    sceneAlbedo = sceneColor;
+}
+#endif
+"""
+
+_OVERLAY_VERTEX: str = """
+#include "/lib/head.glsl"
+out vec2 uv;
+
+uniform vec2 taaOffset;
+
+void main() {
+    vec4 pos = gl_Vertex;
+    #ifdef taaEnabled
+        pos.xy += taaOffset * pos.w;
+    #endif
+    uv = gl_Vertex.xy;
+    gl_Position = pos;
+}
+"""
+
+_SKY_VERTEX: str = """#version 400 compatibility
+#include "/lib/head.glsl"
+out vec2 uv;
+
+void main() {
+    gl_Position = gl_ModelViewMatrix * gl_Vertex;
+    gl_Position = gl_ProjectionMatrix * gl_Position;
+    uv = gl_Vertex.xy;
+}
+"""
+
+_WEATHER_VERTEX: str = "#version 400 compatibility" + _OVERLAY_VERTEX
+
+_FLAT: str = """
+layout(location = 0) out vec4 sceneAlbedo;
+
+#include "/lib/head.glsl"
+
+in vec2 uv;
+
+void main() {
+    sceneAlbedo = vec4(uv, 0.0, 1.0);
 }
 """
 
@@ -166,12 +239,12 @@ uniform float far, near;
 uniform float eyeAltitude;
 uniform int frameCounter;
 uniform vec3 cameraPosition;
-uniform vec2 viewSize;
+uniform vec2 viewSize, pixelSize;
 uniform mat4 gbufferProjectionInverse;
 
 #include "/lib/util/transforms.glsl"
 #include "/lib/atmos/project.glsl"
-
+// Fog
 vec3 getFog(vec3 color, float dist) {
     return mix(color, vec3(0.5), clamp(dist / far, 0.0, 1.0));
 }
@@ -219,17 +292,144 @@ void main() {
 """
 
 _TEMPORAL: str = """
+/* RENDERTARGETS: 0 */
 layout(location = 0) out vec3 sceneColor;
+
+#include "/lib/head.glsl"
+
+in vec2 uv;
+
+uniform sampler2D depthtex1;
+uniform float viewWidth;
+uniform float viewHeight;
+uniform mat4 gbufferProjectionInverse;
+
+void main() {
+    float depth = texture(depthtex1, uv).x;
+    vec4 view = gbufferProjectionInverse * vec4(uv, depth, 1.0);
+    sceneColor = view.xyz / view.w / vec3(viewWidth, viewHeight, 1.0);
+}
+"""
+
+_LENS: str = """
+layout(location = 0) out vec3 sceneColor;
+
+#include "/lib/head.glsl"
 
 in vec2 uv;
 
 uniform sampler2D depthtex1;
 uniform mat4 gbufferProjectionInverse;
 
+float ditherBluenoiseStatic() {
+    return 0.5;
+}
+
 void main() {
-    float @DEPTH@ = texture(depthtex1, uv).x;
-    vec4 view = gbufferProjectionInverse * vec4(uv, @DEPTH@, 1.0);
-    sceneColor = view.xyz / view.w;
+    float sceneDepth = texture(depthtex1, uv).x;
+    vec4 view = gbufferProjectionInverse * vec4(uv, sceneDepth, 1.0);
+    sceneColor = view.xyz / view.w * ditherBluenoiseStatic();
+}
+"""
+
+_FOCUS: str = """
+layout(location = 0) out vec3 sceneColor;
+
+#include "/lib/head.glsl"
+
+in vec2 uv;
+
+uniform sampler2D colortex0;
+uniform sampler2D depthtex0;
+uniform float centerDepthSmooth;
+
+vec3 getBokehDoF(vec3 color) {
+    return color * (texture(depthtex0, uv).x - centerDepthSmooth);
+}
+
+void main() {
+    sceneColor = getBokehDoF(texelFetch(colortex0, ivec2(gl_FragCoord.xy), 0).rgb);
+}
+"""
+
+_OCCLUSION: str = """
+layout(location = 0) out float occlusion;
+
+#include "/lib/head.glsl"
+
+in vec2 uv;
+
+uniform sampler2D depthtex1;
+
+vec2 offsetDist(float x) {
+    return vec2(cos(x), sin(x));
+}
+
+void main() {
+    occlusion = texture(depthtex1, uv + offsetDist(1.0)).x;
+}
+"""
+
+_GODRAYS: str = """#version 400 compatibility
+layout(location = 0) out vec3 sceneColor;
+
+#include "/lib/head.glsl"
+
+in vec2 uv;
+
+uniform sampler2D colortex2;
+
+vec3 getGodrays(vec2 position) {
+    return texture(colortex2, position).rgb;
+}
+
+void main() {
+    sceneColor = getGodrays(uv);
+}
+"""
+
+_CAPTURE: str = """
+layout(location = 0) out vec4 captureScenePos;
+
+#include "/lib/head.glsl"
+
+in vec2 uv;
+
+uniform sampler2D colortex10;
+uniform sampler2D depthtex0;
+
+void main() {
+    captureScenePos = texture(colortex10, uv);
+    if (uv.x > 0.0) {
+        vec3 depthSample = texture(depthtex0, uv).xxx;
+        captureScenePos.a = depthSample.x;
+    } else {
+        vec3 scenePos = captureScenePos.rgb;
+        captureScenePos.rgb = scenePos + texture(colortex10, scenePos.xy).rgb;
+    }
+}
+"""
+
+_FINAL: str = """
+#define MC_RENDER_QUALITY 1.0
+layout(location = 0) out vec3 sceneImage;
+
+#include "/lib/head.glsl"
+
+in vec2 uv;
+
+uniform sampler2D colortex0;
+
+vec3 textureCAS(sampler2D tex, vec2 coord, float strength) {
+    return texture(tex, coord).rgb * strength;
+}
+
+void main() {
+    if (MC_RENDER_QUALITY > 0.9) {
+        sceneImage = textureCAS(colortex0, uv, 0.5);
+    } else {
+        sceneImage = textureCAS(colortex0, uv, 1.0);
+    }
 }
 """
 
@@ -319,15 +519,31 @@ layout(location = 0) out vec3 sceneImage;
 in vec2 uv;
 
 uniform sampler2D colortex5;
+uniform sampler2D depthtex0;
+uniform float centerDepthSmooth;
 
+#define stex(x) texture(x, uv)
 #include "/lib/util/bicubic.glsl"
+
+float gauss9Rain(vec2 coord) {
+    return texture(depthtex0, coord).x;
+}
+
+vec3 bloomExpand(vec3 color) {
+    return color * color;
+}
 
 vec3 getBloom(vec2 coord) {
     return textureBicubic(colortex5, coord).rgb;
 }
 
+void getFocusPlane(inout vec3 color) {
+    if (stex(depthtex0).x > centerDepthSmooth) color *= 0.5;
+}
+
 void main() {
-    sceneImage = getBloom(uv);
+    sceneImage = bloomExpand(getBloom(uv)) * gauss9Rain(uv);
+    getFocusPlane(sceneImage);
 }
 """
 
@@ -376,7 +592,7 @@ def synthetic_files() -> dict[str, str]:
         ),
         "shaders/lang/en_US.lang": "screen.ATMOS=Atmosphere",
         "shaders/lib/head.glsl": _HEAD,
-        "shaders/settings.glsl": "#define bloomEnabled\n",
+        "shaders/settings.glsl": "#define bloomEnabled\n#define taaEnabled\n",
         "shaders/lib/util/colorspace.glsl": _COLORSPACE,
         "shaders/lib/util/encoders.glsl": _ENCODERS,
         "shaders/lib/util/transforms.glsl": _TRANSFORMS,
@@ -402,12 +618,28 @@ def synthetic_files() -> dict[str, str]:
             "}\n"
             "#endif",
         ),
-        "shaders/program/gbuffer/forward.vsh": _FORWARD_VERTEX,
+        "shaders/program/gbuffer/forward.vsh": _FORWARD_VERTEX.replace(
+            "@PALETTE@", "colorsDefault"
+        ),
+        "shaders/program/gbuffer/DIM/forward.vsh": _FORWARD_VERTEX.replace(
+            "@PALETTE@", "colorsNether"
+        ),
+        "shaders/program/gbuffer/line.glsl": _LINE,
+        "shaders/program/gbuffer/overlay.vsh": _OVERLAY_VERTEX,
+        "shaders/program/gbuffer/overlay.fsh": _FLAT,
         "shaders/program/gbuffer/DIM/forward.fsh": _FORWARD.replace(
             "@INPUTS@", "flat in mat3 colorPalette;"
         ),
-        "shaders/program/post/temporal.fsh": _TEMPORAL.replace("@DEPTH@", "depth"),
-        "shaders/program/post/lens1.fsh": _TEMPORAL.replace("@DEPTH@", "sceneDepth"),
+        "shaders/program/post/temporal.fsh": _TEMPORAL,
+        "shaders/program/post/lens1.fsh": _LENS,
+        "shaders/program/post/lens0.fsh": _FOCUS,
+        "shaders/program/deferred/ssao.fsh": _OCCLUSION,
+        "shaders/program/deferred/capture.fsh": _CAPTURE,
+        "shaders/program/grade/final.fsh": _FINAL,
+        "shaders/world0/composite2.vsh": _FULL_SCREEN,
+        "shaders/world0/composite2.fsh": _GODRAYS,
+        "shaders/world0/gbuffers_weather.vsh": _WEATHER_VERTEX,
+        "shaders/world0/gbuffers_weather.fsh": "#version 400 compatibility" + _FLAT,
         "shaders/lib/atmos/clouds.glsl": _CLOUDS,
         "shaders/lib/atmos/waterWaves.glsl": _WAVES,
         "shaders/lib/util/bicubic.glsl": _BICUBIC,
@@ -438,10 +670,38 @@ def synthetic_files() -> dict[str, str]:
     for world in ("world0", "world1", "world-1"):
         files[f"shaders/{world}/composite1.vsh"] = _COMPOSITE_VERTEX
         files[f"shaders/{world}/composite1.fsh"] = _COMPOSITE
-        for name, program in (("composite9", "temporal"), ("composite11", "lens1")):
+        for name, program in (
+            ("composite9", "temporal"),
+            ("composite10", "lens0"),
+            ("composite11", "lens1"),
+            ("deferred", "ssao"),
+            ("deferred2", "capture"),
+            ("final", "final"),
+        ):
+            folder: str = {
+                "ssao": "deferred",
+                "capture": "deferred",
+                "final": "grade",
+            }.get(program, "post")
             files[f"shaders/{world}/{name}.vsh"] = _FULL_SCREEN
             files[f"shaders/{world}/{name}.fsh"] = (
-                f'#version 400 compatibility\n#include "/program/post/{program}.fsh"\n'
+                "#version 400 compatibility\n"
+                f'#include "/program/{folder}/{program}.fsh"\n'
+            )
+    for world in ("world0", "world1"):
+        files[f"shaders/{world}/gbuffers_skytextured.vsh"] = _SKY_VERTEX
+        files[f"shaders/{world}/gbuffers_skytextured.fsh"] = (
+            "#version 400 compatibility" + _FLAT
+        )
+    for name, program, extension in (
+        ("gbuffers_line", "line", "glsl"),
+        ("gbuffers_armor_glint", "overlay", ""),
+        ("gbuffers_basic", "forward", ""),
+    ):
+        for mode, stage in enumerate(("vsh", "fsh")):
+            files[f"shaders/world0/{name}.{stage}"] = (
+                f"#version 400 compatibility\n#define MODE {mode}\n"
+                f'#include "/program/gbuffer/{program}.{extension or stage}"\n'
             )
     # The real pack uses CRLF line endings, and the patch has to keep them.
     return {name: text.replace("\n", "\r\n") for name, text in files.items()}

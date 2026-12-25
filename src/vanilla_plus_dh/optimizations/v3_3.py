@@ -10,7 +10,7 @@ from importlib import resources
 
 from vanilla_plus_dh.edits import Edit, Insertion, NewFile, Position
 from vanilla_plus_dh.errors import EditError
-from vanilla_plus_dh.optimizations import Optimization
+from vanilla_plus_dh.optimizations import Optimization, upscaling_v3_3
 
 OPTIMIZATIONS: tuple[Optimization, ...] = (
     Optimization(
@@ -386,7 +386,8 @@ if (vpdhCave) {
 """
 
 _SCREEN: str = """
-screen.VPDH_PERFORMANCE=VPDH_OPT_SKIP_COPIES VPDH_OPT_SHADOW_COLOR \
+screen.VPDH_PERFORMANCE=VPDH_UPSCALER VPDH_RENDER_SCALE <empty> \
+VPDH_OPT_SKIP_COPIES VPDH_OPT_SHADOW_COLOR \
 VPDH_OPT_SKY_CAPTURE VPDH_OPT_EXPOSURE VPDH_OPT_CLOUD_READS \
 VPDH_OPT_WATER_READS VPDH_OPT_UNUSED_WORK <empty> VPDH_FAST_BLOOM \
 VPDH_HALF_CLOUDS VPDH_CLOUD_INTERVAL VPDH_CLOUD_MAP VPDH_CLOUD_MAP_FRAMES \
@@ -849,4 +850,5 @@ def build_edits(enabled: frozenset[str]) -> tuple[Edit, ...]:
             content=_read_module(name="clouds_cache.glsl"),
             purpose="Reuses clouds of the previous frame",
         ),
+        *upscaling_v3_3.build_edits(),
     )

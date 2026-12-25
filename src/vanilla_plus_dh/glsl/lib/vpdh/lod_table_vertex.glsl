@@ -73,4 +73,7 @@ void main() {
     #ifdef taaEnabled
         gl_Position.xy += gl_Position.w * taaOffset;
     #endif
+    #if VPDH_UPSCALER > 0
+        vpdh_toCorner(gl_Position);
+    #endif
 }

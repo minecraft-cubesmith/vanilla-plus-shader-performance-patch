@@ -22,6 +22,9 @@ flat in vec4 vpdhFaceLighting;
 uniform float far;
 
 void main() {
+    #if VPDH_UPSCALER > 0
+        if (vpdh_isUnused()) return;
+    #endif
     float clipDistance = far - float(VPDH_OVERLAP);
     if (dot(vpdhScenePos.xz, vpdhScenePos.xz) < clipDistance * clipDistance
         && clipDistance > 0.0 && abs(vpdhScenePos.y) < far) discard;

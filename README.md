@@ -9,7 +9,7 @@ This repository contains no part of Vanilla Plus. It is an independent project. 
 not affiliated with, endorsed by or supported by RRe36, Iris or Distant Horizons. Please
 do not send problems with patched shaders to them.
 
-> **Status: 0.11.2, tried once in Minecraft.** Version 0.2.0 loaded and ran on Minecraft
+> **Status: 0.12.0, tried once in Minecraft.** Version 0.2.0 loaded and ran on Minecraft
 > 26.4.1 with DH 3.5.0, Vulkan and an NVIDIA card. The options that are new since
 > 0.3.0 have not been tried in the game. Every shader program compiles and
 > links on a real OpenGL driver, and test scenes render correctly outside of the game.
@@ -321,6 +321,9 @@ values.
 | `shaders/lib/atmos/waterWaves.glsl` | Modified | Optional noise lookup with gathers |
 | `shaders/program/deferred/skyboxApply.fsh` | Modified | Optional early return for invisible stars |
 | `shaders/world0/composite1.fsh` | Modified | Uses that pass if it is on |
+| `shaders/lib/vpdh/upscaling.glsl`, `upscale_*.glsl` | Created | Upscaling options, FSR 1 and temporal upscaling |
+| `shaders/world*/composite8.*` | Created | Runs the anti-aliasing of the pack at the lower resolution before FSR 1 |
+| `shaders/lib/head.glsl`, all programs that draw the scene, `composite1`, `composite2`, `ssao`, `capture`, `temporal`, `lens0`, `lens1`, `grading`, `final` | Modified | Use the corner of the buffers that upscaling fills |
 | `shaders/lib/atmos/clouds.glsl` | Modified | Makes the number of cloud light steps adjustable, avoids repeated reads |
 
 ## Performance optimizations
@@ -353,6 +356,19 @@ shader when you apply a change.
 | Reuse Reflection Rays | Moves the rays of the last frame and checks them with one or two depth reads. Needs *Half-Resolution Reflection Rays*. | Reflections of things that move can lag by a few frames |
 | Frames per Reflection Update | How often water within 32 blocks is traced again. Each doubling of the distance doubles it, up to 8 times. | Higher values make that lag longer |
 | No Shadow Lookup in Caves | All shadow samples on blocks without sky light | Very low sun no longer reaches deep into tunnels |
+
+**Upscaling** draws the scene with fewer pixels and enlarges it before depth of field, bloom
+and grading. It starts switched off. The interface of the game always keeps its full
+resolution.
+
+| Setting | Values | Effect |
+| --- | --- | --- |
+| Upscaling | Off, FSR 1, TAAU | *FSR 1* enlarges each finished frame. It is softer, but cannot leave trails of its own. *TAAU* spreads samples over several frames. It is sharper, needs a few frames after a turn, and always uses TAA. |
+| Render Scale | 50, 67, 75 or 85 % | Width and height of the scene. That is 25, 45, 56 or 72 % of the pixels. |
+
+The sharpening of the pack gets stronger while upscaling is on. Vertices, the shadow map,
+cloud map and everything after the upscaler cost the same as before, so the frame rate
+grows less than the number of pixels falls. With a frame limit it does not grow at all.
 
 **These depend on the graphics card.** They always start switched off, because a software
 renderer cannot tell whether they help. Compare them in the game.
@@ -423,6 +439,8 @@ shader or Iris' `patched_shaders` folder, because both contain the original code
   reflections. The *Reflection Capture* option does not see LODs, so LODs outside of the
   screen are missing from reflections.
 - Depth of field treats LODs like the sky.
+- With upscaling, depth of field focuses at once instead of gradually.
+- Shaders cannot see how mobs move. With *TAAU*, moving mobs can leave short trails.
 - DH has no material number for ice, so distant ice is treated like generic glass.
 - All light-emitting blocks except lava share one DH material and glow equally.
 - LODs are cut off by distance. Where a chunk within the render distance has not loaded
@@ -467,6 +485,7 @@ uv run --extra gl-tools python tools/check_core.py PATCHED.zip
 uv run --extra gl-tools python tools/check_equivalence.py ORIGINAL.zip PATCHED.zip
 uv run --extra gl-tools python tools/measure_passes.py PATCHED.zip
 uv run --extra gl-tools python tools/measure_quality.py PATCHED.zip
+uv run --extra gl-tools python tools/measure_upscaling.py PATCHED.zip
 uv run --extra gl-tools python tools/render_scene.py PATCHED.zip OUTPUT_FOLDER
 ```
 
@@ -509,14 +528,19 @@ available during development, and none of it was used.
   `1.21.1`: render order, blending, samplers and macros
 - [ShaderDoc](https://github.com/IrisShaders/ShaderDoc), older DH notes
 
-No code was copied from these sources. Mentioning a project does not imply that its
+- [AMD FidelityFX Super Resolution 1.0](https://github.com/GPUOpen-Effects/FidelityFX-FSR),
+  MIT license. `upscale_fsr.glsl` is based on it and contains its notice.
+
+Apart from FSR, no code was copied from these sources. Mentioning a project does not imply that its
 authors support this one.
 
 ## License
 
 The code in this repository is available under the [MIT License](LICENSE).
 
-That license covers **only the original code of this project**. It does not apply to
+`upscale_fsr.glsl` is based on code by AMD under the same license.
+
+That license covers **only the original code of this project** and that file. It does not apply to
 Vanilla Plus Shader, and it does not change, replace or override its license. A patched
 archive contains RRe36's work and remains subject to
 [RRe36's terms](https://rre36.com/copyright-license).

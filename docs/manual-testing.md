@@ -84,6 +84,11 @@ Use a world with coast, mountains and explored LODs. Test the plain patch first.
 - [ ] Cloud interval 2 and 4: no visible squares or trails while turning and flying.
 - [ ] Cave option: cave entrances look the same.
 - [ ] Exposure still adapts when you leave a cave.
+- [ ] Upscaling, both kinds, at 50 and 85 %: the picture fills the screen without borders.
+      Hand, particles, rain, block outline, sun and moon are in the right place.
+- [ ] Upscaling: water, reflections, fog and clouds line up with the terrain and the LODs.
+- [ ] TAAU: no lasting trails behind mobs, leaves and the hand while turning and walking.
+- [ ] Upscaling still works after resizing the window and in fullscreen.
 - [ ] Each setting on the *Performance* page can be changed in the game.
 
 Please report the Minecraft, Iris, Sodium and DH versions, GPU, driver and system. Then

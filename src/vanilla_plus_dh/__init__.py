@@ -1,3 +1,3 @@
 """Local patcher that adds Distant Horizons support to Vanilla Plus Shader."""
 
-__version__: str = "0.11.2"
+__version__: str = "0.12.0"

@@ -5,10 +5,15 @@ parts of that: include resolution, option overrides, standard macros and the nam
 that Iris declares in Distant Horizons programs.
 """
 
+import math
 import re
+import subprocess
 import zipfile
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
+
+import numpy as np
 
 STANDARD_MACROS: dict[str, str] = {
     "MC_VERSION": "260401",
@@ -206,9 +211,8 @@ class ShaderPack:
         )
         if version is None:
             raise ValueError(f"{name}: no #version directive")
-        return (
-            f"{version.group(0)}{prelude}"
-            + re.sub(r"^[ \t]*#version[^\n]*\n", "", text, flags=re.MULTILINE)
+        return f"{version.group(0)}{prelude}" + re.sub(
+            r"^[ \t]*#version[^\n]*\n", "", text, flags=re.MULTILINE
         )
 
     def render_targets(self, name: str) -> list[list[int]]:
@@ -227,3 +231,91 @@ class ShaderPack:
         )
         # Without a comment, a program writes to buffer 0.
         return [[int(part) for part in entry.split(",")] for entry in found or ["0"]]
+
+
+def upscaling_properties(
+    archive: Path, options: Mapping[str, bool | str]
+) -> dict[str, str]:
+    """Preprocess the properties that belong to upscaling, like Iris does.
+
+    Args:
+        archive: Shader pack ZIP.
+        options: Option overrides.
+
+    Returns:
+        Active properties of the marked block. Empty for a pack without one.
+    """
+    with zipfile.ZipFile(file=archive) as stream:
+        text: str = stream.read("shaders/shaders.properties").decode()
+    block: re.Match[str] | None = re.search(
+        r"END-OF-FILE up-properties\][^\n]*\n(.*?)# \[VPDH:END up-properties",
+        text.replace("\r\n", "\n"),
+        flags=re.DOTALL,
+    )
+    if block is None:
+        return {}
+    macros: dict[str, bool | str] = {
+        "VPDH_UPSCALER": "0",
+        "VPDH_RENDER_SCALE": "67",
+        **options,
+    }
+    result: str = subprocess.run(
+        ["cpp", "-P", "-undef", "-nostdinc", "-w"]
+        + [
+            f"-D{name}" if value is True else f"-D{name}={value}"
+            for name, value in macros.items()
+            if value is not False
+        ],
+        input=block.group(1),
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    pairs: list[list[str]] = [
+        line.split("=", 1) for line in result.splitlines() if "=" in line
+    ]
+    return {key.strip(): value.strip() for key, value in pairs}
+
+
+def pass_scales(archive: Path, options: Mapping[str, bool | str]) -> dict[str, float]:
+    """Read the viewport scale of each pass.
+
+    Args:
+        archive: Shader pack ZIP.
+        options: Option overrides.
+
+    Returns:
+        Scales by program name.
+    """
+    return {
+        key.removeprefix("scale."): float(value)
+        for key, value in upscaling_properties(archive=archive, options=options).items()
+        if key.startswith("scale.")
+    }
+
+
+def custom_uniforms(
+    archive: Path, options: Mapping[str, bool | str], values: Mapping[str, float]
+) -> dict[str, np.ndarray]:
+    """Calculate the custom uniforms of the upscaling block.
+
+    Args:
+        archive: Shader pack ZIP.
+        options: Option overrides.
+        values: Uniforms that the expressions use.
+
+    Returns:
+        Values by uniform name.
+    """
+    functions: dict[str, object] = {
+        "__builtins__": {},
+        "vec2": lambda x, y: np.array([x, y]),
+        "frac": lambda x: x - math.floor(x),
+    }
+    return {
+        key.split(".")[-1]: eval(expression, functions, dict(values))  # noqa: S307
+        for key, expression in upscaling_properties(
+            archive=archive, options=options
+        ).items()
+        if key.startswith("uniform.")
+    }

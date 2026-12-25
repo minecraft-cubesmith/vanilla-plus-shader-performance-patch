@@ -23,7 +23,7 @@ import numpy as np
 from gl_context import build_program, create_context
 from OpenGL import GL
 from PIL import Image
-from shader_pack import Environment, ShaderPack
+from shader_pack import Environment, ShaderPack, custom_uniforms, pass_scales
 
 WIDTH: int = 1280
 HEIGHT: int = 720
@@ -33,8 +33,6 @@ SEA: float = 62.0
 CAMERA: np.ndarray = np.array([0.0, 92.0, 0.0])
 VIEWPORTS: dict[tuple[int, ...], tuple[int, int]] = {
     (3,): (256, 256),
-    (12, 13): (WIDTH // 2, HEIGHT // 2),
-    (9,): (WIDTH // 2, HEIGHT // 2),
     (15,): (16, 109),
     (10,): (514, 2560),
 }
@@ -113,8 +111,9 @@ def terrain_mesh(outer: float, cell: int) -> dict[str, np.ndarray]:
     ):
         below: np.ndarray = height_at(x=x + mid + dx * cell, z=z + mid + dz * cell)
         add(corners(below), (dx, 0, dz), below < h)
-    p, nrm = np.concatenate(quads).reshape(-1, 3), np.concatenate(normals).reshape(
-        -1, 3
+    p, nrm = (
+        np.concatenate(quads).reshape(-1, 3),
+        np.concatenate(normals).reshape(-1, 3),
     )
     top: np.ndarray = np.concatenate(heights).reshape(-1)[:, None]
     grass, sand, rock = [0.42, 0.60, 0.28], [0.80, 0.75, 0.56], [0.52, 0.52, 0.53]
@@ -302,6 +301,7 @@ class Scene:
         """
         self.pack: ShaderPack = ShaderPack(archive=archive)
         self.world: str = dimension
+        self.programs: dict[str, int] = {}
         self.env: Environment = Environment(
             name="render",
             distant_horizons=dh,
@@ -309,6 +309,13 @@ class Scene:
             options={"taaEnabled": False, **options},
         )
         self.dh: bool = dh
+        self.archive: Path = archive
+        self.scales: dict[str, float] = pass_scales(
+            archive=archive, options=self.env.options
+        )
+        # Buffers of the half-resolution passes shrink together with the scene.
+        half: float = 0.5 * self.scales.get("composite1", 1.0)
+        self.half: tuple[int, int] = (int(WIDTH * half), int(HEIGHT * half))
         self.milliseconds: float = 0.0
         self.total: float = 0.0
         self.view: np.ndarray = rotation(pitch=pitch, yaw=yaw)
@@ -377,15 +384,13 @@ class Scene:
         }
         for name, fmt in (("colortex12", GL.GL_RGBA16F), ("colortex13", GL.GL_RG16F)):
             self.textures[name] = texture(
-                fmt=fmt, w=WIDTH // 2, h=HEIGHT // 2, smooth=True
+                fmt=fmt, w=self.half[0], h=self.half[1], smooth=True
             )
         self.cloud_targets: list[int] = [
-            texture(fmt=fmt, w=WIDTH // 2, h=HEIGHT // 2, smooth=True)
+            texture(fmt=fmt, w=self.half[0], h=self.half[1], smooth=True)
             for fmt in (GL.GL_RGBA16F, GL.GL_RG16F)
         ]
-        self.textures["colortex10"] = texture(
-            fmt=GL.GL_RGBA16F, w=514, h=2560
-        )
+        self.textures["colortex10"] = texture(fmt=GL.GL_RGBA16F, w=514, h=2560)
         self.textures["colortex15"] = texture(fmt=GL.GL_RGBA32F, w=16, h=109)
         sun: np.ndarray = np.array([0.45, 0.80, -0.39])
         sun /= np.linalg.norm(sun)
@@ -434,12 +439,32 @@ class Scene:
         }
         if dimension == "world-1":
             self.uniforms["fogColor"] = np.array([0.2, 0.03, 0.03])
+        self.set_frame(frame=0)
         self.quad: dict[str, np.ndarray] = {
             "p": np.array([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]], float),
             "n": np.zeros((4, 3)),
             "c": np.ones((4, 4)),
         }
         self.lines: list[str] = []
+
+    def set_frame(self, frame: int) -> None:
+        """Set the frame number and the uniforms that the patch adds to the pack.
+
+        Args:
+            frame: Number of the frame.
+        """
+        self.uniforms["frameCounter"] = frame
+        self.uniforms.update(
+            custom_uniforms(
+                archive=self.archive,
+                options=self.env.options,
+                values={
+                    "viewWidth": float(WIDTH),
+                    "viewHeight": float(HEIGHT),
+                    "frameCounter": frame,
+                },
+            )
+        )
 
     def draw(
         self,
@@ -466,16 +491,19 @@ class Scene:
             blend: Render targets that use blending.
             targets_override: Textures to draw into instead.
         """
-        handle, log = build_program(
-            vertex=self.pack.source(
-                name=f"/{self.world}/{program}.vsh", environment=self.env
-            ),
-            fragment=self.pack.source(
-                name=f"/{self.world}/{program}.fsh", environment=self.env
-            ),
-        )
+        handle: int = self.programs.get(program, 0)
         if not handle:
-            raise RuntimeError(f"{program}: {log}")
+            handle, log = build_program(
+                vertex=self.pack.source(
+                    name=f"/{self.world}/{program}.vsh", environment=self.env
+                ),
+                fragment=self.pack.source(
+                    name=f"/{self.world}/{program}.fsh", environment=self.env
+                ),
+            )
+            if not handle:
+                raise RuntimeError(f"{program}: {log}")
+            self.programs[program] = handle
         declared: list[list[int]] = self.pack.render_targets(
             name=f"/{self.world}/{program}.fsh"
         )
@@ -511,7 +539,10 @@ class Scene:
             GL.glEnable(GL.GL_DEPTH_TEST)
             GL.glDepthFunc(GL.GL_LESS)
         w, h = VIEWPORTS.get(tuple(targets), (WIDTH, HEIGHT))
-        GL.glViewport(0, 0, w, h)
+        if tuple(targets) in ((12, 13), (9,)):
+            w, h = self.half
+        scale: float = self.scales.get(program, 1.0)
+        GL.glViewport(0, 0, int(w * scale), int(h * scale))
         GL.glMatrixMode(GL.GL_PROJECTION)
         GL.glLoadMatrixd(projection.T)
         GL.glMatrixMode(GL.GL_MODELVIEW)
@@ -528,12 +559,12 @@ class Scene:
         )
         if "l" in mesh:
             light = np.ascontiguousarray((mesh["l"] + 0.5) / 16, np.float32)
+        # OpenGL only gets a pointer, so this has to live until the mesh is drawn.
+        place: np.ndarray = p[:, :2].copy()
         for unit in range(3):
             GL.glClientActiveTexture(GL.GL_TEXTURE0 + unit)
             GL.glEnableClientState(GL.GL_TEXTURE_COORD_ARRAY)
-            GL.glTexCoordPointer(
-                2, GL.GL_FLOAT, 0, p[:, :2].copy() if unit == 0 else light
-            )
+            GL.glTexCoordPointer(2, GL.GL_FLOAT, 0, place if unit == 0 else light)
         location: int = GL.glGetAttribLocation(handle, "mc_Entity")
         if location >= 0:
             GL.glVertexAttrib2f(location, entity, 0)
@@ -555,7 +586,6 @@ class Scene:
         if location >= 0:
             GL.glDisableVertexAttribArray(location)
         GL.glDeleteFramebuffers(1, [buffer])
-        GL.glDeleteProgram(handle)
 
     def bind(self, handle: int, material: int) -> None:
         """Set every uniform that the program declares.
@@ -658,7 +688,7 @@ class Scene:
 
     def trace_reflections(self) -> None:
         """Run the pass that traces reflections in half resolution."""
-        size: dict[str, int] = {"w": WIDTH // 2, "h": HEIGHT // 2}
+        size: dict[str, int] = {"w": self.half[0], "h": self.half[1]}
         target: int = texture(fmt=GL.GL_RGBA16F, **size)
         self.draw(
             program="composite",
@@ -815,6 +845,8 @@ class Scene:
             projection=flat,
             targets_override=[result] if nether else [result, mask],
         )
+        # The passes after this one read and replace the image.
+        self.result: int = result
         return self.read(t=result)
 
 

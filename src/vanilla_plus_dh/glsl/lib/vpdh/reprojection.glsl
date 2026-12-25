@@ -8,10 +8,9 @@ uniform sampler2D dhDepthTex0;
 uniform sampler2D dhDepthTex1;
 uniform mat4 dhProjectionInverse;
 
-float vpdh_equivalentDepth(float depth) {
+float vpdh_equivalentDepthAt(float depth, ivec2 pixel) {
     if (depth < 1.0) return depth;
 
-    ivec2 pixel = ivec2(gl_FragCoord.xy);
     float lod = texelFetch(dhDepthTex1, pixel, 0).x;
     if (lod >= 1.0) lod = texelFetch(dhDepthTex0, pixel, 0).x;
     if (lod >= 1.0) return depth;
@@ -28,4 +27,12 @@ float vpdh_equivalentDepth(float depth) {
     float w = gbufferProjectionInverse[3].z / viewZ;
     ndc = (w - gbufferProjectionInverse[3].w) / gbufferProjectionInverse[2].w;
     return ndc * 0.5 + 0.5;
+}
+
+float vpdh_equivalentDepth(float depth) {
+    #if defined VPDH_UPSCALER && VPDH_UPSCALER > 0
+        return vpdh_equivalentDepthAt(depth, ivec2(uv * vpdhRenderSize));
+    #else
+        return vpdh_equivalentDepthAt(depth, ivec2(gl_FragCoord.xy));
+    #endif
 }

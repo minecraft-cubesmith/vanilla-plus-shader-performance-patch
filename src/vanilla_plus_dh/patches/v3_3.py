@@ -81,6 +81,17 @@ sudden changes of the light, always show at once.
 suffix.VPDH_LIGHT_SECONDS= s
 suffix.VPDH_LIGHT_MAX_SECONDS= s
 screen.VPDH_PERFORMANCE=Performance
+option.VPDH_UPSCALER=Upscaling
+option.VPDH_UPSCALER.comment=Draws the scene with fewer pixels and scales it up. FSR 1 \
+uses one frame and is softer. TAAU collects several frames, is sharper \
+and switches TAA on.
+value.VPDH_UPSCALER.0=Off
+value.VPDH_UPSCALER.1=FSR 1
+value.VPDH_UPSCALER.2=TAAU
+option.VPDH_RENDER_SCALE=Render Scale
+option.VPDH_RENDER_SCALE.comment=Width and height of the scene before Upscaling. 67 % \
+calculates 45 % of the pixels. Has no effect while Upscaling is off.
+suffix.VPDH_RENDER_SCALE= %
 option.VPDH_OPT_SKIP_COPIES=Skip Idle Passes
 option.VPDH_OPT_SKIP_COPIES.comment=Do not run the SSAO and godray passes while \
 those effects are off. Does not change the image.
@@ -169,6 +180,16 @@ cambios bruscos de luz se ven siempre al momento.
 suffix.VPDH_LIGHT_SECONDS= s
 suffix.VPDH_LIGHT_MAX_SECONDS= s
 screen.VPDH_PERFORMANCE=Rendimiento
+option.VPDH_UPSCALER=Reescalado
+option.VPDH_UPSCALER.comment=Dibuja la escena con menos píxeles y la amplía. FSR 1 usa \
+un solo fotograma y es más borroso. TAAU junta varios, es más nítido y activa el TAA.
+value.VPDH_UPSCALER.0=Sin reescalado
+value.VPDH_UPSCALER.1=HRR con FSR 1
+value.VPDH_UPSCALER.2=TAAU
+option.VPDH_RENDER_SCALE=Escala de la escena
+option.VPDH_RENDER_SCALE.comment=Ancho y alto de la escena antes de ampliarla. \
+Con 67 % se calcula el 45 % de los píxeles. Sin reescalado no hace nada.
+suffix.VPDH_RENDER_SCALE= %
 option.VPDH_OPT_SKIP_COPIES=Omitir pasadas inactivas
 option.VPDH_OPT_SKIP_COPIES.comment=No ejecuta las pasadas de SSAO y rayos de sol \
 si esos efectos están apagados. No cambia la imagen.

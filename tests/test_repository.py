@@ -39,6 +39,12 @@ def repository_files() -> list[Path]:
     ]
 
 
+# MIT-licensed work of others, which has to keep its notice.
+FOREIGN_NOTICES: dict[str, str] = {
+    "upscale_fsr.glsl": "Advanced Micro Devices, Inc. All rights reserved."
+}
+
+
 class RepositoryTests(unittest.TestCase):
     """The repository only holds original project files."""
 
@@ -51,14 +57,17 @@ class RepositoryTests(unittest.TestCase):
                 self.assertIn(member=path.suffix, container=ALLOWED_SUFFIXES)
 
     def test_no_foreign_copyright_headers(self) -> None:
-        """No file carries a copyright notice of another author."""
+        """Only listed files carry a copyright notice of another author."""
         notice: re.Pattern[str] = re.compile(
             pattern=r"copyright\s+(?:\(c\)|©)\s*\d*\s*(.*)", flags=re.IGNORECASE
         )
         for path in repository_files():
             for holder in notice.findall(string=path.read_text(encoding="utf-8")):
                 with self.subTest(path=path):
-                    self.assertIn(member="vanilla-plus-dh-patcher", container=holder)
+                    expected: str = FOREIGN_NOTICES.get(
+                        path.name, "vanilla-plus-dh-patcher"
+                    )
+                    self.assertIn(member=expected, container=holder)
 
     def test_glsl_is_marked_as_original(self) -> None:
         """Every GLSL module states its license and origin."""
