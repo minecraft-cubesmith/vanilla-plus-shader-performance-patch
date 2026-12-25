@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vanilla-plus-dh-patcher"
+description = "Unofficial local patcher that adds Distant Horizons support to Vanilla Plus Shader"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+dynamic = ["version"]
+dependencies = []
+
+[project.scripts]
+vanilla-plus-dh = "vanilla_plus_dh.cli:main"
+
+[project.optional-dependencies]
+gl-tools = ["numpy", "pillow", "PyOpenGL"]
+
+[tool.setuptools.dynamic]
+version = { attr = "vanilla_plus_dh.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+vanilla_plus_dh = ["glsl/lib/vpdh/*.glsl"]
