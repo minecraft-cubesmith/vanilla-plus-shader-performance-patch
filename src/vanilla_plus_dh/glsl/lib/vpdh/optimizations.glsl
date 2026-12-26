@@ -13,6 +13,7 @@
 //#define VPDH_OPT_SKY_CAPTURE
 //#define VPDH_OPT_EXPOSURE
 //#define VPDH_OPT_EXPOSURE_AREA
+//#define VPDH_OPT_TAAU
 //#define VPDH_OPT_CLOUD_READS
 //#define VPDH_OPT_WATER_READS
 //#define VPDH_OPT_UNUSED_WORK
@@ -52,6 +53,8 @@
 #ifdef VPDH_FAST_BLOOM
 #endif
 #ifdef VPDH_LOD_FACES
+#endif
+#ifdef VPDH_OPT_TAAU
 #endif
 #ifdef VPDH_OPT_CLOUD_READS
 #endif

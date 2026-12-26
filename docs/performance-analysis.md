@@ -134,6 +134,16 @@ Each one is a switch on the *Performance* page.
 | Visual difference | None |
 | Validation | `tools/check_equivalence.py` runs the passes with random data outside of the smaller area, with and without bloom. |
 
+### `upscaling-texture-reads`
+
+| | |
+| --- | --- |
+| Problem | Temporal upscaling reads 25 texels per screen pixel: 9 colours, 9 depths, 5 filtered reads of the history and twice its alpha channel, which has the same value everywhere. On an RTX 5060 Laptop at 1920×1200, the pass took 0.45 of 6.09 ms. |
+| Solution | Four gather reads return all depths, because only the smallest one is needed. The vertex stage reads the alpha channel once per frame. Two exponential functions replace nine. |
+| Expected impact | 18 texel reads instead of 25. The nine colours and the history are still needed for the same image. |
+| Visual difference | None, apart from the rounding of 16-bit numbers |
+| Validation | `tools/check_upscaling.py` compares every frame of a sequence, still and in motion. |
+
 ### `cloud-texture-reads`
 
 | | |

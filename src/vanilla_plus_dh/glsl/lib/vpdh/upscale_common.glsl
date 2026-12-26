@@ -4,7 +4,10 @@
 // Upscalers need colours between 0 and 1. The curve uses the exposure of the last frame,
 // so that dark caves and bright days are treated alike, and it can be reverted.
 
-float vpdhExposure = clamp(texelFetch(colortex4, ivec2(0), 0).a, 1e-3, 1e3);
+#ifndef VPDH_EXPOSURE_SOURCE
+#define VPDH_EXPOSURE_SOURCE texelFetch(colortex4, ivec2(0), 0).a
+#endif
+float vpdhExposure = clamp(VPDH_EXPOSURE_SOURCE, 1e-3, 1e3);
 
 vec3 vpdh_compress(vec3 color) {
     color = clamp(color, 0.0, 65000.0) * vpdhExposure;

@@ -72,13 +72,16 @@ def r2_offset(frame: int, reach: float) -> np.ndarray:
 class Sequence:
     """Several frames of one scene with all passes up to the final image."""
 
-    def __init__(self, archive: Path, mode: str, scale: str) -> None:
+    def __init__(
+        self, archive: Path, mode: str, scale: str, options: dict | None = None
+    ) -> None:
         """Prepare the scene and an empty history.
 
         Args:
             archive: Shader pack ZIP.
             mode: Value of the upscaler option.
             scale: Render scale in percent.
+            options: More shader options.
         """
         self.mode: str = mode
         self.scene: Scene = Scene(
@@ -90,6 +93,7 @@ class Sequence:
                 "customWaterNormals": True,
                 "VPDH_UPSCALER": mode,
                 "VPDH_RENDER_SCALE": scale,
+                **(options or {}),
             },
             pitch=9,
             yaw=0,

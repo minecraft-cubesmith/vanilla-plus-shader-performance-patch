@@ -665,6 +665,9 @@ def synthetic_files() -> dict[str, str]:
         "shaders/world0/composite15.vsh": _FULL_SCREEN,
         "shaders/world0/composite15.fsh": '#include "/program/grade/grading.fsh"\n',
         "shaders/program/deferred/skyboxPrep.fsh": _SKY,
+        "shaders/program/deferred/vertexSimple.vsh": _FULL_SCREEN.replace(
+            "#version 400 compatibility\n", ""
+        ),
         "shaders/program/post/bloom.fsh": _BLOOM.replace("@PASS@", "0"),
         "shaders/program/post/exposureDownscale.fsh": _BLOOM.replace("@PASS@", "1"),
         "shaders/world0/prepare.vsh": _FULL_SCREEN,
@@ -693,6 +696,11 @@ def synthetic_files() -> dict[str, str]:
                 "final": "grade",
             }.get(program, "post")
             files[f"shaders/{world}/{name}.vsh"] = _FULL_SCREEN
+            if name == "composite9":
+                files[f"shaders/{world}/{name}.vsh"] = (
+                    "#version 400 compatibility\n"
+                    '#include "/program/deferred/vertexSimple.vsh"\n'
+                )
             files[f"shaders/{world}/{name}.fsh"] = (
                 "#version 400 compatibility\n"
                 f'#include "/program/{folder}/{program}.fsh"\n'

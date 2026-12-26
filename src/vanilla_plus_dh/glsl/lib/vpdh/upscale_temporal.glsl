@@ -23,6 +23,12 @@ uniform vec3 cameraPosition, previousCameraPosition;
 uniform mat4 gbufferPreviousProjection, gbufferProjectionInverse;
 uniform mat4 gbufferPreviousModelView, gbufferModelViewInverse;
 
+#ifdef VPDH_OPT_TAAU
+    // Read once per frame in the vertex stage instead of twice per pixel. The pack gives
+    // all pixels of the history the same alpha.
+    flat in float vpdhHistoryAlpha;
+    #define VPDH_EXPOSURE_SOURCE vpdhHistoryAlpha
+#endif
 #include "/lib/vpdh/upscale_common.glsl"
 
 #ifdef DISTANT_HORIZONS
@@ -90,12 +96,37 @@ void main() {
     float depth = 2.0;
     ivec2 nearest = middle;
 
+    #ifdef VPDH_OPT_TAAU
+        // The weights of a Gauss curve are products of one factor per direction.
+        vec3 column = (vec3(clamp(ivec3(middle.x) + ivec3(-1, 0, 1), 0, last.x))
+                       + 0.5 - spot.x) / vpdhRenderShare.x;
+        vec3 row = (vec3(clamp(ivec3(middle.y) + ivec3(-1, 0, 1), 0, last.y))
+                    + 0.5 - spot.y) / vpdhRenderShare.y;
+        column = exp(-3.0 * column * column);
+        row = exp(-3.0 * row * row);
+
+        // Four reads return all neighbours, some of them twice. Only the smallest depth is
+        // needed: its place is only used if there is no depth, and then all are the same.
+        vec2 texel = 1.0 / vec2(textureSize(depthtex1, 0));
+        vec4 corner = vec4(max(middle, ivec2(1)), min(middle + 1, last)) * texel.xyxy;
+        vec4 closest = min(min(textureGather(depthtex1, corner.xy),
+                               textureGather(depthtex1, corner.zy)),
+                           min(textureGather(depthtex1, corner.xw),
+                               textureGather(depthtex1, corner.zw)));
+        depth = min(min(closest.x, closest.y), min(closest.z, closest.w));
+        nearest = max(middle - 1, ivec2(0));
+    #endif
+
     for (int i = 0; i < 9; ++i) {
         ivec2 pixel = clamp(middle + ivec2(i % 3, i / 3) - 1, ivec2(0), last);
         vec3 color = vpdh_split(vpdh_compress(texelFetch(colortex0, pixel, 0).rgb));
-        // In output pixels: a wider filter would blur what the history has gathered.
-        vec2 away = (vec2(pixel) + 0.5 - spot) / vpdhRenderShare;
-        float weight = exp(-3.0 * dot(away, away));
+        #ifdef VPDH_OPT_TAAU
+            float weight = column[i % 3] * row[i / 3];
+        #else
+            // In output pixels: a wider filter would blur what the history has gathered.
+            vec2 away = (vec2(pixel) + 0.5 - spot) / vpdhRenderShare;
+            float weight = exp(-3.0 * dot(away, away));
+        #endif
         total += color * weight;
         weights += weight;
         mean += color;
@@ -103,12 +134,14 @@ void main() {
         low = min(low, color);
         high = max(high, color);
 
-        // Edges move along with the surface in front.
-        float here = texelFetch(depthtex1, pixel, 0).x;
-        if (here < depth) {
-            depth = here;
-            nearest = pixel;
-        }
+        #ifndef VPDH_OPT_TAAU
+            // Edges move along with the surface in front.
+            float here = texelFetch(depthtex1, pixel, 0).x;
+            if (here < depth) {
+                depth = here;
+                nearest = pixel;
+            }
+        #endif
     }
     vec3 current = total / weights;
 
@@ -137,5 +170,9 @@ void main() {
 
     sceneColor = vpdh_expand(vpdh_join(result));
     if (any(isnan(sceneColor))) sceneColor = vec3(0.0);
-    temporal = vec4(sceneColor, texelFetch(colortex4, ivec2(gl_FragCoord.xy), 0).a);
+    #ifdef VPDH_OPT_TAAU
+        temporal = vec4(sceneColor, vpdhHistoryAlpha);
+    #else
+        temporal = vec4(sceneColor, texelFetch(colortex4, ivec2(gl_FragCoord.xy), 0).a);
+    #endif
 }

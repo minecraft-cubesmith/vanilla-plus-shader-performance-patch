@@ -39,6 +39,11 @@ OPTIMIZATIONS: tuple[Optimization, ...] = (
         option="VPDH_OPT_EXPOSURE_AREA",
     ),
     Optimization(
+        identifier="upscaling-texture-reads",
+        summary="Gather depths for temporal upscaling and read the exposure once",
+        option="VPDH_OPT_TAAU",
+    ),
+    Optimization(
         identifier="cloud-texture-reads",
         summary="Skip repeated cloud reads and light steps outside of the clouds",
         option="VPDH_OPT_CLOUD_READS",
@@ -469,8 +474,8 @@ if (vpdhCave) {
 _SCREEN: str = """
 screen.VPDH_PERFORMANCE=VPDH_UPSCALER VPDH_RENDER_SCALE <empty> \
 VPDH_OPT_SKIP_COPIES VPDH_OPT_SHADOW_COLOR \
-VPDH_OPT_SKY_CAPTURE VPDH_OPT_EXPOSURE VPDH_OPT_EXPOSURE_AREA VPDH_OPT_CLOUD_READS \
-VPDH_OPT_WATER_READS VPDH_OPT_UNUSED_WORK VPDH_OPT_SMALL_BLUR \
+VPDH_OPT_SKY_CAPTURE VPDH_OPT_EXPOSURE VPDH_OPT_EXPOSURE_AREA VPDH_OPT_TAAU \
+VPDH_OPT_CLOUD_READS VPDH_OPT_WATER_READS VPDH_OPT_UNUSED_WORK VPDH_OPT_SMALL_BLUR \
 VPDH_FAST_DOF <empty> VPDH_FAST_BLOOM \
 VPDH_HALF_CLOUDS VPDH_CLOUD_INTERVAL VPDH_CLOUD_MAP VPDH_CLOUD_MAP_FRAMES \
 VPDH_HALF_REFLECTIONS VPDH_REFLECTION_REUSE VPDH_REFLECTION_FRAMES \

@@ -115,6 +115,9 @@ used. Does not change the image.
 option.VPDH_OPT_EXPOSURE_AREA=Smaller Exposure Passes
 option.VPDH_OPT_EXPOSURE_AREA.comment=Measures brightness in a corner of the buffer \
 instead of all of it. Saves most without bloom. Does not change the image.
+option.VPDH_OPT_TAAU=Faster Temporal Upscaling
+option.VPDH_OPT_TAAU.comment=Upscaling with TAAU reads 18 instead of 25 texels per \
+pixel. Does not change the image. Has no effect with other upscalers.
 option.VPDH_OPT_CLOUD_READS=Faster Clouds
 option.VPDH_OPT_CLOUD_READS.comment=Reads the cloud texture less often and skips \
 pixels that cannot show a cloud. Does not change the image.
@@ -229,6 +232,9 @@ No cambia la imagen.
 option.VPDH_OPT_EXPOSURE_AREA=Pasadas de exposición pequeñas
 option.VPDH_OPT_EXPOSURE_AREA.comment=Mide el brillo en una esquina del búfer en vez \
 de recorrerlo entero. Ahorra más sin bloom. No cambia la imagen.
+option.VPDH_OPT_TAAU=Reescalado temporal más rápido
+option.VPDH_OPT_TAAU.comment=El reescalado TAAU lee 18 texeles por píxel en vez de \
+25. No cambia la imagen. No hace nada con otros reescaladores.
 option.VPDH_OPT_CLOUD_READS=Nubes más rápidas
 option.VPDH_OPT_CLOUD_READS.comment=Lee menos veces la textura de nubes y salta \
 los píxeles donde no puede verse ninguna. No cambia la imagen.

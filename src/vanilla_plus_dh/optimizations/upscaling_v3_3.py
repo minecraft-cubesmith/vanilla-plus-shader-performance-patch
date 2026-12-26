@@ -71,6 +71,26 @@ float vpdh_centerDepth() {{
 #endif
 """
 
+# The original main() only draws the screen, so it runs first and one value is added.
+_EXPOSURE_BEGIN: str = """
+#include "/lib/vpdh/upscaling.glsl"
+#include "/lib/vpdh/optimizations.glsl"
+#if VPDH_UPSCALER == 2 && defined VPDH_OPT_TAAU
+uniform sampler2D colortex4;
+flat out float vpdhHistoryAlpha;
+#define main vpdh_originalMain
+#endif
+"""
+_EXPOSURE_END: str = """
+#if VPDH_UPSCALER == 2 && defined VPDH_OPT_TAAU
+#undef main
+void main() {
+    vpdh_originalMain();
+    vpdhHistoryAlpha = texelFetch(colortex4, ivec2(0), 0).a;
+}
+#endif
+"""
+
 # Whether the pack switched anti-aliasing on has to be known first.
 _TEMPORAL_BEGIN: str = """
 #include "/settings.glsl"
@@ -80,6 +100,7 @@ _TEMPORAL_BEGIN: str = """
 #include "/lib/vpdh/upscale_fsr.glsl"
 #elif VPDH_UPSCALER == 2 && !defined VPDH_SMALL_TEMPORAL
 #include "/lib/head.glsl"
+#include "/lib/vpdh/optimizations.glsl"
 #include "/lib/vpdh/upscale_temporal.glsl"
 #else
 """
@@ -432,6 +453,21 @@ def _screen_edits() -> list[Edit]:
         edits.append(_insert(name, path, position, anchor, payload, purpose))
 
     for world in _WORLDS:
+        vertex: str = f"{world}/composite9.vsh"
+        once: str = "Read the exposure once per frame"
+        edits.append(
+            _insert(
+                f"exposure-{world}",
+                vertex,
+                before,
+                r'^#include "/program/deferred/vertexSimple\.vsh"',
+                _EXPOSURE_BEGIN,
+                once,
+            )
+        )
+        edits.append(
+            _insert(f"exposure-end-{world}", vertex, end, "", _EXPOSURE_END, once)
+        )
         edits.append(
             NewFile(
                 path=f"shaders/{world}/composite8.vsh",

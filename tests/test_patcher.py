@@ -124,7 +124,7 @@ class WorkflowTests(unittest.TestCase):
             optimize=True,
             skipped_optimizations=frozenset({"skip-copy-passes"}),
         )
-        self.assertEqual(first=len(some.optimizations), second=9)
+        self.assertEqual(first=len(some.optimizations), second=10)
         module: str = "shaders/lib/vpdh/optimizations.glsl"
         archives: dict[str, dict[str, str]] = {
             name: read_zip(path=self.folder / f"{name}.zip")
@@ -155,7 +155,7 @@ class WorkflowTests(unittest.TestCase):
                 flags=re.MULTILINE,
             )
         ) - {"VPDH_SETTINGS", "VPDH_OPTIMIZATIONS"}
-        self.assertEqual(first=len(options), second=30)
+        self.assertEqual(first=len(options), second=31)
         for option in options:
             with self.subTest(option=option):
                 self.assertRegex(
