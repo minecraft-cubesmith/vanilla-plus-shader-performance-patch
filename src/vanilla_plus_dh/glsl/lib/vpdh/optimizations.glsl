@@ -12,6 +12,7 @@
 //#define VPDH_OPT_SHADOW_COLOR
 //#define VPDH_OPT_SKY_CAPTURE
 //#define VPDH_OPT_EXPOSURE
+//#define VPDH_OPT_EXPOSURE_AREA
 //#define VPDH_OPT_CLOUD_READS
 //#define VPDH_OPT_WATER_READS
 //#define VPDH_OPT_UNUSED_WORK
@@ -73,6 +74,8 @@
 #ifdef VPDH_OPT_SKY_CAPTURE
 #endif
 #ifdef VPDH_OPT_EXPOSURE
+#endif
+#ifdef VPDH_OPT_EXPOSURE_AREA
 #endif
 
 #endif

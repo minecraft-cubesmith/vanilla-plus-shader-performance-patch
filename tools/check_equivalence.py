@@ -439,20 +439,23 @@ def check_sky(archive: Path) -> bool:
     return same
 
 
-def exposure_chain(archive: Path, enabled: bool) -> tuple[np.ndarray, np.ndarray]:
+def exposure_chain(
+    archive: Path, options: dict[str, bool | str]
+) -> tuple[np.ndarray, np.ndarray, float]:
     """Run bloom and both exposure passes on random input.
 
     Args:
         archive: Shader pack ZIP.
-        enabled: Whether the optimization is on.
+        options: Option overrides.
 
     Returns:
-        Bloom image, and the exposure texels that the final pass reads.
+        Bloom image, the exposure texels that the final pass reads, and the share of
+        the screen that the passes draw to, added up.
     """
     scene: Scene = Scene(
         archive=archive,
         dh=True,
-        options={"VPDH_OPT_EXPOSURE": enabled},
+        options=options,
         pitch=0,
         yaw=0,
     )
@@ -464,8 +467,11 @@ def exposure_chain(archive: Path, enabled: bool) -> tuple[np.ndarray, np.ndarray
     )
     bloom: int = texture(fmt=GL.GL_RGBA16F, w=WIDTH, h=HEIGHT)
     exposure: int = 0
+    area: float = 0.0
     for program in ("composite12", "composite13", "composite14"):
-        exposure = texture(fmt=GL.GL_R16F, w=WIDTH, h=HEIGHT)
+        # What a smaller pass leaves alone has old data. It must not matter.
+        exposure = texture(fmt=GL.GL_R16F, w=WIDTH, h=HEIGHT, data=noise * 50)
+        area += scene.scales.get(program, 1.0) ** 2
         first: bool = program == "composite12"
         scene.draw(
             program=program,
@@ -477,7 +483,7 @@ def exposure_chain(archive: Path, enabled: bool) -> tuple[np.ndarray, np.ndarray
         )
         scene.textures["colortex6"] = exposure
     used: np.ndarray = scene.read(t=exposure)[::-1][: HEIGHT // 64, : WIDTH // 64, 0]
-    return scene.read(t=bloom).copy(), used.copy()
+    return scene.read(t=bloom).copy(), used.copy(), area
 
 
 def check_exposure(archive: Path) -> bool:
@@ -489,14 +495,38 @@ def check_exposure(archive: Path) -> bool:
     Returns:
         Whether the check passed.
     """
-    before: tuple[np.ndarray, np.ndarray] = exposure_chain(
-        archive=archive, enabled=False
-    )
-    after: tuple[np.ndarray, np.ndarray] = exposure_chain(archive=archive, enabled=True)
-    same: bool = all(np.array_equal(a, b) for a, b in zip(before, after, strict=True))
-    same = same and float(before[1].min()) > 0.0 and float(before[0].max()) > 0.0
-    print(f"Exposure and bloom: used data is {'identical' if same else 'DIFFERENT'}")
-    return same
+    passed: bool = True
+    for bloom, fast in ((True, False), (True, True), (False, False), (False, True)):
+        common: dict[str, bool | str] = {
+            "bloomEnabled": bloom,
+            "VPDH_FAST_BLOOM": fast,
+            "VPDH_OPT_EXPOSURE": False,
+            "VPDH_OPT_EXPOSURE_AREA": False,
+        }
+        before: tuple[np.ndarray, np.ndarray, float] = exposure_chain(
+            archive=archive, options=common
+        )
+        for names in (
+            ("VPDH_OPT_EXPOSURE",),
+            ("VPDH_OPT_EXPOSURE_AREA",),
+            ("VPDH_OPT_EXPOSURE", "VPDH_OPT_EXPOSURE_AREA"),
+        ):
+            after: tuple[np.ndarray, np.ndarray, float] = exposure_chain(
+                archive=archive, options={**common, **dict.fromkeys(names, True)}
+            )
+            same: bool = np.array_equal(before[1], after[1])
+            same &= float(before[1].min()) > 0.0
+            if bloom:
+                same &= np.array_equal(before[0], after[0])
+                same &= float(before[0].max()) > 0.0
+            passed &= same
+            print(
+                f"Exposure, bloom {'on' if bloom else 'off'}, "
+                f"two-step {'on' if fast else 'off'}, {' and '.join(names)}: "
+                f"used data is {'identical' if same else 'DIFFERENT'}, "
+                f"passes cover {after[2]:.2f} instead of {before[2]:.2f} screens"
+            )
+    return passed
 
 
 def check_focus(archive: Path) -> bool:

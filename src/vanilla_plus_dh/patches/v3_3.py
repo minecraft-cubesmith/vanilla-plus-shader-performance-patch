@@ -112,6 +112,9 @@ while reflections are off. Does not change the image.
 option.VPDH_OPT_EXPOSURE=Faster Exposure
 option.VPDH_OPT_EXPOSURE.comment=Measure brightness only where the result is \
 used. Does not change the image.
+option.VPDH_OPT_EXPOSURE_AREA=Smaller Exposure Passes
+option.VPDH_OPT_EXPOSURE_AREA.comment=Measures brightness in a corner of the buffer \
+instead of all of it. Saves most without bloom. Does not change the image.
 option.VPDH_OPT_CLOUD_READS=Faster Clouds
 option.VPDH_OPT_CLOUD_READS.comment=Reads the cloud texture less often and skips \
 pixels that cannot show a cloud. Does not change the image.
@@ -223,6 +226,9 @@ los reflejos están apagados. No cambia la imagen.
 option.VPDH_OPT_EXPOSURE=Exposición más rápida
 option.VPDH_OPT_EXPOSURE.comment=Mide el brillo solo donde se usa el resultado. \
 No cambia la imagen.
+option.VPDH_OPT_EXPOSURE_AREA=Pasadas de exposición pequeñas
+option.VPDH_OPT_EXPOSURE_AREA.comment=Mide el brillo en una esquina del búfer en vez \
+de recorrerlo entero. Ahorra más sin bloom. No cambia la imagen.
 option.VPDH_OPT_CLOUD_READS=Nubes más rápidas
 option.VPDH_OPT_CLOUD_READS.comment=Lee menos veces la textura de nubes y salta \
 los píxeles donde no puede verse ninguna. No cambia la imagen.

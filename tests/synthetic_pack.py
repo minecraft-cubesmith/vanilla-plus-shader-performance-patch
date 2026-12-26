@@ -561,6 +561,7 @@ layout(location = 0) out float exposureImage;
 in vec2 uv;
 
 uniform sampler2D colortex0;
+const bool colortex0MipmapEnabled = true;
 uniform vec2 viewSize;
 
 vec3 makeBloomBuffer() {

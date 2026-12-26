@@ -35,6 +35,7 @@ FAST: dict[str, bool | str] = {
     "VPDH_OPT_SHADOW_COLOR": True,
     "VPDH_OPT_SKY_CAPTURE": True,
     "VPDH_OPT_EXPOSURE": True,
+    "VPDH_OPT_EXPOSURE_AREA": True,
     "VPDH_OPT_CLOUD_READS": True,
     "VPDH_OPT_WATER_READS": True,
     "VPDH_OPT_UNUSED_WORK": True,

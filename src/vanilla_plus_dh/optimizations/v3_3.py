@@ -34,6 +34,11 @@ OPTIMIZATIONS: tuple[Optimization, ...] = (
         option="VPDH_OPT_EXPOSURE",
     ),
     Optimization(
+        identifier="small-exposure-passes",
+        summary="Draw the exposure passes only where a later pass reads them",
+        option="VPDH_OPT_EXPOSURE_AREA",
+    ),
+    Optimization(
         identifier="cloud-texture-reads",
         summary="Skip repeated cloud reads and light steps outside of the clouds",
         option="VPDH_OPT_CLOUD_READS",
@@ -68,6 +73,20 @@ program.world0/deferred.enabled=ssaoEnabled || !VPDH_OPT_SKIP_COPIES
 program.world1/deferred.enabled=ssaoEnabled || !VPDH_OPT_SKIP_COPIES
 program.world-1/deferred.enabled=ssaoEnabled || !VPDH_OPT_SKIP_COPIES
 program.world0/composite2.enabled=godraysEnabled || !VPDH_OPT_SKIP_COPIES
+"""
+
+# The passes for exposure use a corner of the screen. Each scale is a little larger than
+# what the next one reads. Bloom needs all of the first pass, Two-Step Bloom the last.
+_EXPOSURE_AREA: str = """
+#ifdef VPDH_OPT_EXPOSURE_AREA
+#ifndef bloomEnabled
+scale.composite12=0.27
+#endif
+scale.composite13=0.14
+#if !defined bloomEnabled || !defined VPDH_FAST_BLOOM
+scale.composite14=0.03
+#endif
+#endif
 """
 
 _SHADOW_COLOR: str = """
@@ -225,6 +244,10 @@ _EXPOSURE: str = """
 if (any(greaterThan(gl_FragCoord.xy, viewSize * {limit} + 4.0))) return 0.0;
 #endif
 """
+
+# Only bloom reads smaller copies of the image.
+_NO_MIPMAPS: str = f"""{_INCLUDE}
+#if defined bloomEnabled || !defined VPDH_OPT_EXPOSURE_AREA"""
 
 _BLOOM: str = """
 #ifdef VPDH_OPT_EXPOSURE
@@ -446,7 +469,7 @@ if (vpdhCave) {
 _SCREEN: str = """
 screen.VPDH_PERFORMANCE=VPDH_UPSCALER VPDH_RENDER_SCALE <empty> \
 VPDH_OPT_SKIP_COPIES VPDH_OPT_SHADOW_COLOR \
-VPDH_OPT_SKY_CAPTURE VPDH_OPT_EXPOSURE VPDH_OPT_CLOUD_READS \
+VPDH_OPT_SKY_CAPTURE VPDH_OPT_EXPOSURE VPDH_OPT_EXPOSURE_AREA VPDH_OPT_CLOUD_READS \
 VPDH_OPT_WATER_READS VPDH_OPT_UNUSED_WORK VPDH_OPT_SMALL_BLUR \
 VPDH_FAST_DOF <empty> VPDH_FAST_BLOOM \
 VPDH_HALF_CLOUDS VPDH_CLOUD_INTERVAL VPDH_CLOUD_MAP VPDH_CLOUD_MAP_FRAMES \
@@ -530,6 +553,14 @@ def build_edits(enabled: frozenset[str]) -> tuple[Edit, ...]:
             comment="#",
         ),
         Insertion(
+            identifier="opt-exposure-area",
+            path=properties,
+            position=Position.END,
+            payload=_EXPOSURE_AREA,
+            purpose="Smaller exposure passes",
+            comment="#",
+        ),
+        Insertion(
             identifier="opt-screen",
             path=properties,
             position=Position.END,
@@ -575,6 +606,22 @@ def build_edits(enabled: frozenset[str]) -> tuple[Edit, ...]:
             position=Position.END,
             payload=_CLOUDS,
             purpose="Adjustable number of cloud light steps",
+        ),
+        Insertion(
+            identifier="opt-bloom-mipmaps",
+            path=bloom,
+            position=Position.BEFORE,
+            anchor=r"^const bool colortex0MipmapEnabled",
+            payload=_NO_MIPMAPS,
+            purpose="No smaller copies of the image without bloom",
+        ),
+        Insertion(
+            identifier="opt-bloom-mipmaps-end",
+            path=bloom,
+            position=Position.AFTER,
+            anchor=r"^const bool colortex0MipmapEnabled",
+            payload="#endif",
+            purpose="No smaller copies of the image without bloom",
         ),
         Insertion(
             identifier="opt-bloom-options",

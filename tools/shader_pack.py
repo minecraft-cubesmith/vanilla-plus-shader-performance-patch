@@ -273,13 +273,14 @@ class ShaderPack:
 
 
 def upscaling_properties(
-    archive: Path, options: Mapping[str, bool | str]
+    archive: Path, options: Mapping[str, bool | str], edit: str = "up-properties"
 ) -> dict[str, str]:
-    """Preprocess the properties that belong to upscaling, like Iris does.
+    """Preprocess the properties that an edit has added, like Iris does.
 
     Args:
         archive: Shader pack ZIP.
         options: Option overrides.
+        edit: Identifier of the edit. The default belongs to upscaling.
 
     Returns:
         Active properties of the marked block. Empty for a pack without one.
@@ -287,7 +288,7 @@ def upscaling_properties(
     with zipfile.ZipFile(file=archive) as stream:
         text: str = stream.read("shaders/shaders.properties").decode()
     block: re.Match[str] | None = re.search(
-        r"END-OF-FILE up-properties\][^\n]*\n(.*?)# \[VPDH:END up-properties",
+        rf"END-OF-FILE {edit}\][^\n]*\n(.*?)# \[VPDH:END {edit}",
         text.replace("\r\n", "\n"),
         flags=re.DOTALL,
     )
@@ -296,6 +297,7 @@ def upscaling_properties(
     macros: dict[str, bool | str] = {
         "VPDH_UPSCALER": "0",
         "VPDH_RENDER_SCALE": "67",
+        "bloomEnabled": True,
         **options,
     }
     result: str = subprocess.run(
@@ -328,7 +330,10 @@ def pass_scales(archive: Path, options: Mapping[str, bool | str]) -> dict[str, f
     """
     return {
         key.removeprefix("scale."): float(value)
-        for key, value in upscaling_properties(archive=archive, options=options).items()
+        for edit in ("up-properties", "opt-exposure-area")
+        for key, value in upscaling_properties(
+            archive=archive, options=options, edit=edit
+        ).items()
         if key.startswith("scale.")
     }
 

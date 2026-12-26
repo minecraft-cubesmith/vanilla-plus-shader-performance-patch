@@ -124,6 +124,16 @@ Each one is a switch on the *Performance* page.
 | Validation | `tools/check_equivalence.py` runs all three passes on random input. |
 | Result | Bloom and all exposure values that are read are identical. |
 
+### `small-exposure-passes`
+
+| | |
+| --- | --- |
+| Problem | Returning early still starts the shader for each pixel and writes a full-size buffer. On an RTX 5060 Laptop at 1920×1200, the three passes took 0.20 of 5.72 ms with bloom off. |
+| Solution | `scale.composite12` to `14` in `shaders.properties` shrink the passes to 27, 14 and 3 % of the width and height. Without bloom, Iris does not make mipmaps for them either. |
+| Expected impact | 0.09 instead of 3 screens of pixels with bloom off. With bloom on, the first pass stays, and so does the last one with Two-Step Bloom. |
+| Visual difference | None |
+| Validation | `tools/check_equivalence.py` runs the passes with random data outside of the smaller area, with and without bloom. |
+
 ### `cloud-texture-reads`
 
 | | |

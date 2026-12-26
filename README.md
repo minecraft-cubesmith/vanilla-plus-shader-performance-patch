@@ -9,7 +9,7 @@ This repository contains no part of Vanilla Plus. It is an independent project. 
 not affiliated with, endorsed by or supported by RRe36, Iris or Distant Horizons. Please
 do not send problems with patched shaders to them.
 
-> **Status: 0.16.0, tried once in Minecraft.** Version 0.2.0 loaded and ran on Minecraft
+> **Status: 0.17.0, tried once in Minecraft.** Version 0.2.0 loaded and ran on Minecraft
 > 26.4.1 with DH 3.5.0, Vulkan and an NVIDIA card. The options that are new since
 > 0.3.0 have not been tried in the game. Every shader program compiles and
 > links on a real OpenGL driver, and test scenes render correctly outside of the game.
@@ -337,6 +337,7 @@ shader when you apply a change.
 | Faster Shadows | `shadow-color-early-out` | Shadow colour lookups where no glass or water tints the light, and the second shadow map in full shadow |
 | Skip Unused Sky | `skip-unused-sky` | The reflected sky with its clouds, while reflections are off |
 | Faster Exposure | `limit-exposure-passes` | About 47 texture reads per pixel whose result nothing uses |
+| Smaller Exposure Passes | `small-exposure-passes` | Three full-screen passes that measure brightness only draw the corner that is read, and the smaller copies of the image that only bloom needs are skipped. Saves most with bloom off. |
 | Faster Clouds | `cloud-texture-reads` | About two thirds of the cloud texture reads, which return the same value again, and all cloud work for pixels that look away from the clouds or have terrain in front of them |
 | Faster Water Waves | `water-texture-reads` | Reads the wave noise with 18 gathers instead of 48 texel reads (custom water normals only) |
 | Skip Unused Work | `skip-unused-work` | Stars by day, and reflection data while reflections are off |
