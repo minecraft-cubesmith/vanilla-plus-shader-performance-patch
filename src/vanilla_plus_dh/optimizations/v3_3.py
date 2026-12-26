@@ -53,6 +53,11 @@ OPTIMIZATIONS: tuple[Optimization, ...] = (
         summary="Skip depth of field where it blurs by less than half a pixel",
         option="VPDH_OPT_SMALL_BLUR",
     ),
+    Optimization(
+        identifier="fast-depth-of-field",
+        summary="Take 4 to 32 larger samples for depth of field instead of 30 to 60",
+        option="VPDH_FAST_DOF",
+    ),
 )
 
 _MODULE: str = "optimizations.glsl"
@@ -379,8 +384,47 @@ _SMALL_BLUR: str = """
 #ifdef VPDH_OPT_SMALL_BLUR
 // All samples would lie within half a pixel of this one. Both axes use the same scale.
 if (max(pixelCoC.x, pixelCoC.y) * viewSize.x < 0.5) {
+    #ifdef VPDH_FAST_DOF
+    // Four reads between pixels keep the slight softness that the samples would give.
+    vec2 vpdhCorner = 0.5 * pixelCoC * vec2(1.0, aspectRatio);
+    return 0.25 * (textureLod(scene, coord + vpdhCorner, 0).rgb
+        + textureLod(scene, coord - vpdhCorner, 0).rgb
+        + textureLod(scene, coord + vpdhCorner * vec2(1.0, -1.0), 0).rgb
+        + textureLod(scene, coord - vpdhCorner * vec2(1.0, -1.0), 0).rgb);
+    #else
     return textureLod(scene, coord, 0).rgb;
+    #endif
 }
+#endif
+#ifdef VPDH_FAST_DOF
+// The pack takes 30 to 60 samples of images that are already blurred for this. Fewer do
+// if each one covers the space up to the next. They lie on a spiral with equal areas,
+// 7 % wider so that the blur is as strong as with the samples of the pack.
+float vpdhRadius = max(pixelCoC.x, pixelCoC.y) * viewSize.x;
+int vpdhSamples = vpdhRadius < 3.0 ? 8 : vpdhRadius < 48.0 ? 16 : 32;
+float vpdhSpacing = max(0.5 * viewSize.y / viewSize.x, sqrt(pi / float(vpdhSamples)));
+const mat2 vpdhTurn = mat2(-0.737369, 0.675490, -0.675490, -0.737369);
+vec2 vpdhDirection = vec2(1.0, 0.0);
+vec3 vpdhSum = vec3(0.0);
+for (int i = 0; i < vpdhSamples; i++) {
+    float share = 1.07 * sqrt((float(i) + 0.5) / float(vpdhSamples));
+    vec2 bokeh = share * vpdhDirection * vec2(1.0, aspectRatio);
+    vpdhDirection = vpdhTurn * vpdhDirection;
+    float depth = screenToViewSpace(texture(depthtex, coord + bokeh * pixelCoC).x);
+    vec2 CoC = getCoC(depth, focusDist, aperture, fLength);
+    float lod = log2(max(max(CoC.x, CoC.y) * viewSize.x * vpdhSpacing, 1.0));
+    lod = min(lod, 5.0);
+    vec2 place = coord + bokeh * CoC;
+    vec3 color = textureLod(scene, place, lod).rgb;
+    #ifdef DoFChromaDispersion
+    vec2 chroma = (coord - 0.5) * vec2(anamorphStretch * aspectRatio, 1.0);
+    chroma = clamp(normalize(chroma), -1.0, 1.0) * 0.4 * CoC * chromaOffsetScale;
+    color.r = textureLod(scene, place + chroma, lod).r;
+    color.b = textureLod(scene, place - chroma, lod).b;
+    #endif
+    vpdhSum += color;
+}
+return vpdhSum / float(vpdhSamples);
 #endif
 """
 
@@ -403,7 +447,8 @@ _SCREEN: str = """
 screen.VPDH_PERFORMANCE=VPDH_UPSCALER VPDH_RENDER_SCALE <empty> \
 VPDH_OPT_SKIP_COPIES VPDH_OPT_SHADOW_COLOR \
 VPDH_OPT_SKY_CAPTURE VPDH_OPT_EXPOSURE VPDH_OPT_CLOUD_READS \
-VPDH_OPT_WATER_READS VPDH_OPT_UNUSED_WORK VPDH_OPT_SMALL_BLUR <empty> VPDH_FAST_BLOOM \
+VPDH_OPT_WATER_READS VPDH_OPT_UNUSED_WORK VPDH_OPT_SMALL_BLUR \
+VPDH_FAST_DOF <empty> VPDH_FAST_BLOOM \
 VPDH_HALF_CLOUDS VPDH_CLOUD_INTERVAL VPDH_CLOUD_MAP VPDH_CLOUD_MAP_FRAMES \
 VPDH_HALF_REFLECTIONS VPDH_REFLECTION_REUSE VPDH_REFLECTION_FRAMES \
 VPDH_SKIP_CAVE_SHADOWS VPDH_CLOUD_LIGHT_STEPS <empty> \

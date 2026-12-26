@@ -9,7 +9,7 @@ This repository contains no part of Vanilla Plus. It is an independent project. 
 not affiliated with, endorsed by or supported by RRe36, Iris or Distant Horizons. Please
 do not send problems with patched shaders to them.
 
-> **Status: 0.15.0, tried once in Minecraft.** Version 0.2.0 loaded and ran on Minecraft
+> **Status: 0.16.0, tried once in Minecraft.** Version 0.2.0 loaded and ran on Minecraft
 > 26.4.1 with DH 3.5.0, Vulkan and an NVIDIA card. The options that are new since
 > 0.3.0 have not been tried in the game. Every shader program compiles and
 > links on a real OpenGL driver, and test scenes render correctly outside of the game.
@@ -329,7 +329,7 @@ values.
 Open the shader settings and choose **Performance**. Iris reloads the
 shader when you apply a change.
 
-**These keep the image unchanged.** They are off by default and on with `--optimize`.
+**These keep the image unchanged, except for the last two, which are nearly invisible.** They are off by default and on with `--optimize`.
 
 | Setting | Command-line name | What it saves |
 | --- | --- | --- |
@@ -341,6 +341,7 @@ shader when you apply a change.
 | Faster Water Waves | `water-texture-reads` | Reads the wave noise with 18 gathers instead of 48 texel reads (custom water normals only) |
 | Skip Unused Work | `skip-unused-work` | Stars by day, and reflection data while reflections are off |
 | Skip Invisible Blur | `skip-small-blur` | Depth of field where it blurs by less than half a pixel. This one changes the image, but by less than that. |
+| Cheaper Depth of Field | `fast-depth-of-field` | Depth of field takes 4 to 32 larger samples, depending on the blur, instead of 30 to 60. This one changes the image slightly where it is strongly blurred. |
 
 **These change very little.** They always start switched off.
 

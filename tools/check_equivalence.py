@@ -519,11 +519,15 @@ def check_focus(archive: Path) -> bool:
     ):
         images: list[np.ndarray] = []
         durations: list[float] = []
-        for enabled in (False, True):
+        for enabled, fast in ((False, False), (True, False), (True, True)):
             scene: Scene = Scene(
                 archive=archive,
                 dh=True,
-                options={"DoFToggle": True, "VPDH_OPT_SMALL_BLUR": enabled},
+                options={
+                    "DoFToggle": True,
+                    "VPDH_OPT_SMALL_BLUR": enabled,
+                    "VPDH_FAST_DOF": fast,
+                },
                 pitch=pitch,
                 yaw=0,
             )
@@ -573,14 +577,19 @@ def check_focus(archive: Path) -> bool:
         change: np.ndarray = np.abs(images[0] - images[1]).max(axis=-1)
         relative: float = float(change.mean() / image[..., :3].mean())
         exact: bool = float(change[large].max(initial=0.0)) == 0.0
-        passed &= exact and relative < 0.02
+        fewer: float = float(
+            np.abs(images[0] - images[2]).mean() / image[..., :3].mean()
+        )
+        passed &= exact and relative < 0.02 and fewer < 0.02
         print(
             f"Depth of field, {label}: focus {focus:.1f} blocks, "
             f"{100 * large.mean():.0f} % blurred by more than half a pixel "
             f"({'identical' if exact else 'DIFFERENT'} there), "
             f"mean change {100 * relative:.2f} %, "
             f"{1000 * np.median(durations[:3]):.0f} ms before, "
-            f"{1000 * np.median(durations[3:]):.0f} ms after (software renderer)"
+            f"{1000 * np.median(durations[3:6]):.0f} ms after; "
+            f"with fewer samples {100 * fewer:.2f} %, "
+            f"{1000 * np.median(durations[6:]):.0f} ms (software renderer)"
         )
     return passed
 

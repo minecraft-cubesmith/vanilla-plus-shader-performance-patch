@@ -166,6 +166,16 @@ Each one is a switch on the *Performance* page.
 | Visual difference | Up to 0.06 % on average in the test scenes. Pixels with a larger blur are identical. |
 | Validation | `tools/check_equivalence.py`, wide view, normal view and zoom |
 
+### `fast-depth-of-field`
+
+| | |
+| --- | --- |
+| Problem | Where depth of field does blur, for example with a zoom, `skip-small-blur` saves nothing: 60 samples with two reads each. |
+| Solution | 8, 16 or 32 samples on a spiral, depending on the size of the blur. Each reads a smaller copy of the image (mipmap) whose pixels cover the gap to the next sample. Together with `skip-small-blur`, pixels blurred by less than half a pixel take 4 reads instead of none, which keeps their slight softness. |
+| Expected impact | 4 to 64 texture reads per pixel instead of 120 (without colour dispersion) |
+| Visual difference | Measured against 400 samples, strong blur is about as exact as with the 60 samples of the pack. Slight blur differs a little more, on hard edges. |
+| Validation | `tools/check_equivalence.py`, zoom, objects next to the camera, wide view |
+
 In 0.4.0, `shadow-color-early-out` also skips the second shadow map where the first one
 is fully lit: 1 gather instead of 2 per sample in open sunlight.
 

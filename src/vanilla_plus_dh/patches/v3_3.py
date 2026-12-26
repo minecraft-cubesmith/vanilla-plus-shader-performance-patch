@@ -121,6 +121,9 @@ custom water normals. Does not change the image.
 option.VPDH_OPT_SMALL_BLUR=Skip Invisible Blur
 option.VPDH_OPT_SMALL_BLUR.comment=Depth of field takes no samples where it blurs by \
 less than half a pixel. Only matters with depth of field. Zooming still blurs.
+option.VPDH_FAST_DOF=Cheaper Depth of Field
+option.VPDH_FAST_DOF.comment=Takes 4 to 32 larger samples, depending on the blur, \
+instead of 30 to 60. Only matters with depth of field. Off uses the quality of the pack.
 option.VPDH_OPT_UNUSED_WORK=Skip Unused Work
 option.VPDH_OPT_UNUSED_WORK.comment=No stars by day and no reflection data without \
 reflections. Does not change the image.
@@ -229,6 +232,10 @@ con las normales de agua propias. No cambia la imagen.
 option.VPDH_OPT_SMALL_BLUR=Omitir desenfoque invisible
 option.VPDH_OPT_SMALL_BLUR.comment=El desenfoque de profundidad no hace nada donde \
 desenfocaría menos de medio píxel. Solo importa con él encendido. Con zoom sigue igual.
+option.VPDH_FAST_DOF=Desenfoque barato
+option.VPDH_FAST_DOF.comment=Toma de 4 a 32 muestras más grandes, según el desenfoque, \
+en vez de 30 a 60. Solo importa con el desenfoque encendido. \
+Sin esto usa la calidad del shader.
 option.VPDH_OPT_UNUSED_WORK=Omitir cálculos inútiles
 option.VPDH_OPT_UNUSED_WORK.comment=Sin estrellas de día y sin datos de reflejos si no \
 hay reflejos. No cambia la imagen.
