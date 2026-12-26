@@ -171,6 +171,7 @@ def main() -> int:
         "VPDH_OPT_CLOUD_READS": True,
         "VPDH_OPT_WATER_READS": True,
         "VPDH_OPT_UNUSED_WORK": True,
+        "VPDH_OPT_SMALL_BLUR": True,
     }
     before: float = time_frame(archive=options.pack, extra={}, idle=True)
     lossless: float = time_frame(archive=options.pack, extra=same_image, idle=False)

@@ -48,6 +48,11 @@ OPTIMIZATIONS: tuple[Optimization, ...] = (
         summary="Skip invisible stars and lighting data that nothing reads",
         option="VPDH_OPT_UNUSED_WORK",
     ),
+    Optimization(
+        identifier="skip-small-blur",
+        summary="Skip depth of field where it blurs by less than half a pixel",
+        option="VPDH_OPT_SMALL_BLUR",
+    ),
 )
 
 _MODULE: str = "optimizations.glsl"
@@ -370,6 +375,15 @@ return;
 #endif
 """
 
+_SMALL_BLUR: str = """
+#ifdef VPDH_OPT_SMALL_BLUR
+// All samples would lie within half a pixel of this one. Both axes use the same scale.
+if (max(pixelCoC.x, pixelCoC.y) * viewSize.x < 0.5) {
+    return textureLod(scene, coord, 0).rgb;
+}
+#endif
+"""
+
 _CAVE_SHADOWS: str = """
 #if defined VPDH_SKIP_CAVE_SHADOWS && !defined DIM && !defined VPDH_LOD
 #ifdef UseLightleakPrevention
@@ -389,7 +403,7 @@ _SCREEN: str = """
 screen.VPDH_PERFORMANCE=VPDH_UPSCALER VPDH_RENDER_SCALE <empty> \
 VPDH_OPT_SKIP_COPIES VPDH_OPT_SHADOW_COLOR \
 VPDH_OPT_SKY_CAPTURE VPDH_OPT_EXPOSURE VPDH_OPT_CLOUD_READS \
-VPDH_OPT_WATER_READS VPDH_OPT_UNUSED_WORK <empty> VPDH_FAST_BLOOM \
+VPDH_OPT_WATER_READS VPDH_OPT_UNUSED_WORK VPDH_OPT_SMALL_BLUR <empty> VPDH_FAST_BLOOM \
 VPDH_HALF_CLOUDS VPDH_CLOUD_INTERVAL VPDH_CLOUD_MAP VPDH_CLOUD_MAP_FRAMES \
 VPDH_HALF_REFLECTIONS VPDH_REFLECTION_REUSE VPDH_REFLECTION_FRAMES \
 VPDH_SKIP_CAVE_SHADOWS VPDH_CLOUD_LIGHT_STEPS <empty> \
@@ -763,6 +777,22 @@ def build_edits(enabled: frozenset[str]) -> tuple[Edit, ...]:
             anchor=r"^\s*star\s*\*= noise2D\(uv1\)",
             payload=_STAR_PRODUCT,
             purpose="Stop when the result cannot be a star",
+        ),
+        Insertion(
+            identifier="opt-blur-options",
+            path="shaders/program/post/lens0.fsh",
+            position=Position.BEFORE,
+            anchor=r"^float screenToViewSpace\(",
+            payload=_INCLUDE,
+            purpose="Load the performance options",
+        ),
+        Insertion(
+            identifier="opt-small-blur",
+            path="shaders/program/post/lens0.fsh",
+            position=Position.AFTER,
+            anchor=r"^\s*vec2 pixelCoC\s*=",
+            payload=_SMALL_BLUR,
+            purpose="No samples where the blur cannot be seen",
         ),
         Insertion(
             identifier="opt-light-data",

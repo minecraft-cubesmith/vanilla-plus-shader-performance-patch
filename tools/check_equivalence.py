@@ -8,6 +8,7 @@ Usage: python tools/check_equivalence.py ORIGINAL.zip PATCHED.zip
 3. The sky and exposure optimizations do not change any data that is used.
 4. The passes that can be skipped really return their input while they are off.
 5. LOD depth survives the conversion used for anti-aliasing and motion blur.
+6. Depth of field only changes where it blurs by less than half a pixel.
 
 Needs NumPy, Pillow, PyOpenGL, the C preprocessor ``cpp`` and your own shader copy.
 """
@@ -16,6 +17,7 @@ import argparse
 import re
 import subprocess
 import sys
+import time
 import zipfile
 from pathlib import Path
 
@@ -497,6 +499,92 @@ def check_exposure(archive: Path) -> bool:
     return same
 
 
+def check_focus(archive: Path) -> bool:
+    """Compare depth of field with and without the optimization.
+
+    Where the blur is larger, no pixel may change. Elsewhere the change has to be small.
+
+    Args:
+        archive: Shader pack ZIP.
+
+    Returns:
+        Whether the check passed.
+    """
+    passed: bool = True
+    for label, zoom, pitch in (
+        ("wide view", 0.49, 5),
+        ("wide view, ground", 0.49, 60),
+        ("normal view", 1.0, 5),
+        ("zoom", 4.0, 5),
+    ):
+        images: list[np.ndarray] = []
+        durations: list[float] = []
+        for enabled in (False, True):
+            scene: Scene = Scene(
+                archive=archive,
+                dh=True,
+                options={"DoFToggle": True, "VPDH_OPT_SMALL_BLUR": enabled},
+                pitch=pitch,
+                yaw=0,
+            )
+            scene.projection = np.diag([zoom, zoom, 1.0, 1.0]) @ scene.projection
+            scene.uniforms["gbufferProjection"] = scene.projection
+            scene.uniforms["gbufferProjectionInverse"] = np.linalg.inv(scene.projection)
+            scene.render()
+            depth: np.ndarray = scene.read_depth(t=scene.depth).reshape(HEIGHT, WIDTH)
+            scene.uniforms["centerDepthSmooth"] = float(depth[HEIGHT // 2, WIDTH // 2])
+            image: np.ndarray = np.clip(scene.read(t=scene.color[0]), 0, 40).copy()
+            source: int = texture(
+                fmt=GL.GL_RGBA16F,
+                w=WIDTH,
+                h=HEIGHT,
+                data=image[::-1].copy(),
+                layout=GL.GL_RGB,
+                smooth=True,
+            )
+            GL.glGenerateMipmap(GL.GL_TEXTURE_2D)
+            GL.glTexParameteri(
+                GL.GL_TEXTURE_2D, GL.GL_TEXTURE_MIN_FILTER, GL.GL_LINEAR_MIPMAP_LINEAR
+            )
+            scene.textures["colortex0"] = source
+            target: int = texture(fmt=GL.GL_RGBA16F, w=WIDTH, h=HEIGHT)
+            for repeat in range(4):
+                start: float = time.perf_counter()
+                scene.draw(
+                    program="composite10",
+                    targets=[0],
+                    depth=None,
+                    mesh=scene.quad,
+                    projection=np.eye(4),
+                    targets_override=[target],
+                )
+                GL.glFinish()
+                if repeat:
+                    durations.append(time.perf_counter() - start)
+            images.append(scene.read(t=target)[..., :3].copy())
+        view: np.ndarray = scene.projection
+        eye: np.ndarray = view[2, 3] / (depth * 2 - 1 + view[2, 2])
+        focus: float = float(eye[HEIGHT // 2, WIDTH // 2])
+        length: float = 0.5 * 0.035 * float(view[0, 0])
+        lens: float = length / 2.8
+        blur: np.ndarray = 1e3 * 2 * np.pi * length**2 * lens * WIDTH
+        blur = blur * np.abs(eye - focus) / (eye * (focus + lens))
+        large: np.ndarray = blur > 0.502
+        change: np.ndarray = np.abs(images[0] - images[1]).max(axis=-1)
+        relative: float = float(change.mean() / image[..., :3].mean())
+        exact: bool = float(change[large].max(initial=0.0)) == 0.0
+        passed &= exact and relative < 0.02
+        print(
+            f"Depth of field, {label}: focus {focus:.1f} blocks, "
+            f"{100 * large.mean():.0f} % blurred by more than half a pixel "
+            f"({'identical' if exact else 'DIFFERENT'} there), "
+            f"mean change {100 * relative:.2f} %, "
+            f"{1000 * np.median(durations[:3]):.0f} ms before, "
+            f"{1000 * np.median(durations[3:]):.0f} ms after (software renderer)"
+        )
+    return passed
+
+
 def check_copies(archive: Path) -> bool:
     """Check that the skipped passes copy their input.
 
@@ -614,6 +702,7 @@ def main() -> int:
         check_light_schedule(archive=options.patched),
         check_sky(archive=options.patched),
         check_exposure(archive=options.patched),
+        check_focus(archive=options.patched),
         check_copies(archive=options.patched),
         check_reprojection(archive=options.patched),
     ]

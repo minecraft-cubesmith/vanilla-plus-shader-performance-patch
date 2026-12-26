@@ -156,6 +156,16 @@ Each one is a switch on the *Performance* page.
 | Visual difference | None |
 | Risks | The light data is only skipped in the Overworld, where nothing else reads it. |
 
+### `skip-small-blur`
+
+| | |
+| --- | --- |
+| Problem | Depth of field takes 60 samples with two texture reads each for every pixel, no matter how small the blur is. On an RTX 5060 Laptop at 1920×1200 it was the most expensive pass: 1.09 of 6.90 ms. With a field of view of 110 degrees, the blur is below one pixel unless something is one or two blocks away. |
+| Solution | Return the pixel itself if its circle of confusion is smaller than half a pixel. |
+| Expected impact | 120 texture reads less for such pixels. With a zoom, most of the cost stays. |
+| Visual difference | Up to 0.06 % on average in the test scenes. Pixels with a larger blur are identical. |
+| Validation | `tools/check_equivalence.py`, wide view, normal view and zoom |
+
 In 0.4.0, `shadow-color-early-out` also skips the second shadow map where the first one
 is fully lit: 1 gather instead of 2 per sample in open sunlight.
 

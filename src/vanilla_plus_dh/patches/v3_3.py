@@ -118,6 +118,9 @@ pixels that cannot show a cloud. Does not change the image.
 option.VPDH_OPT_WATER_READS=Faster Water Waves
 option.VPDH_OPT_WATER_READS.comment=Reads the wave noise in groups. Only matters with \
 custom water normals. Does not change the image.
+option.VPDH_OPT_SMALL_BLUR=Skip Invisible Blur
+option.VPDH_OPT_SMALL_BLUR.comment=Depth of field takes no samples where it blurs by \
+less than half a pixel. Only matters with depth of field. Zooming still blurs.
 option.VPDH_OPT_UNUSED_WORK=Skip Unused Work
 option.VPDH_OPT_UNUSED_WORK.comment=No stars by day and no reflection data without \
 reflections. Does not change the image.
@@ -223,6 +226,9 @@ los píxeles donde no puede verse ninguna. No cambia la imagen.
 option.VPDH_OPT_WATER_READS=Olas más rápidas
 option.VPDH_OPT_WATER_READS.comment=Lee el ruido de las olas en grupos. Solo importa \
 con las normales de agua propias. No cambia la imagen.
+option.VPDH_OPT_SMALL_BLUR=Omitir desenfoque invisible
+option.VPDH_OPT_SMALL_BLUR.comment=El desenfoque de profundidad no hace nada donde \
+desenfocaría menos de medio píxel. Solo importa con él encendido. Con zoom sigue igual.
 option.VPDH_OPT_UNUSED_WORK=Omitir cálculos inútiles
 option.VPDH_OPT_UNUSED_WORK.comment=Sin estrellas de día y sin datos de reflejos si no \
 hay reflejos. No cambia la imagen.

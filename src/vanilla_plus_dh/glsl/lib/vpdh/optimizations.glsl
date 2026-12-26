@@ -15,6 +15,8 @@
 //#define VPDH_OPT_CLOUD_READS
 //#define VPDH_OPT_WATER_READS
 //#define VPDH_OPT_UNUSED_WORK
+// Less than half a pixel.
+//#define VPDH_OPT_SMALL_BLUR
 
 // These change the image so little that it is hard to see.
 //#define VPDH_HALF_CLOUDS
@@ -53,6 +55,8 @@
 #ifdef VPDH_OPT_WATER_READS
 #endif
 #ifdef VPDH_OPT_UNUSED_WORK
+#endif
+#ifdef VPDH_OPT_SMALL_BLUR
 #endif
 #ifdef VPDH_LIGHT_CACHE
 #endif

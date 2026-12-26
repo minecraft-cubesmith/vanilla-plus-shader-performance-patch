@@ -38,6 +38,7 @@ FAST: dict[str, bool | str] = {
     "VPDH_OPT_CLOUD_READS": True,
     "VPDH_OPT_WATER_READS": True,
     "VPDH_OPT_UNUSED_WORK": True,
+    "VPDH_OPT_SMALL_BLUR": True,
     "VPDH_FAST_BLOOM": True,
     "VPDH_LOD_FACES": True,
     "VPDH_LIGHT_CACHE": True,

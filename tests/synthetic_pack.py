@@ -342,13 +342,20 @@ in vec2 uv;
 uniform sampler2D colortex0;
 uniform sampler2D depthtex0;
 uniform float centerDepthSmooth;
+uniform vec2 viewSize;
 
-vec3 getBokehDoF(vec3 color) {
-    return color * (texture(depthtex0, uv).x - centerDepthSmooth);
+float screenToViewSpace(float depth) {
+    return depth * 2.0 - 1.0;
+}
+
+vec3 getBokehDoF(sampler2D scene, vec2 coord) {
+    float depth = screenToViewSpace(texture(depthtex0, coord).x);
+    vec2 pixelCoC = vec2(abs(depth - centerDepthSmooth));
+    return textureLod(scene, coord + pixelCoC, 0.0).rgb;
 }
 
 void main() {
-    sceneColor = getBokehDoF(texelFetch(colortex0, ivec2(gl_FragCoord.xy), 0).rgb);
+    sceneColor = getBokehDoF(colortex0, uv);
 }
 """
 
