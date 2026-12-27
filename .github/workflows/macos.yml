@@ -1,0 +1,26 @@
+name: macOS
+
+# Separate from the workflow Tests and only on request: GitHub cancels jobs for which it
+# has no free Mac, and that would look like a failed test.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    # Machines with Intel processors have a queue of their own.
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26-intel, macos-15-intel]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - run: /bin/bash --version && awk --version
+      - run: python -m pip install .
+      - run: python -m unittest discover --start-directory tests --top-level-directory . --verbose

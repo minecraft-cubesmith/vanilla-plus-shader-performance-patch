@@ -2,6 +2,7 @@ name: Tests
 
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:
@@ -12,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
         python: ["3.11", "3.14"]
     runs-on: ${{ matrix.os }}
     steps:
@@ -25,8 +26,8 @@ jobs:
       - run: vanilla-plus-dh --help
       - run: python tools/build_release.py release.zip
 
-  # macOS has the awk of BSD, which is stricter. This also covers it when GitHub has no
-  # free machine with macOS.
+  # macOS has the awk of BSD, which is stricter. The workflow macOS runs on a real Mac, but
+  # only on request, because GitHub does not always have a free one.
   bsd-awk:
     runs-on: ubuntu-latest
     steps:

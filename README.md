@@ -139,7 +139,7 @@ author objects, please respect that. This section is information, not legal advi
 
 | Component | Version | Status |
 | --- | --- | --- |
-| Linux, macOS, Windows | bash 3.2 or newer, or PowerShell 5.1 or newer | Automated tests run on all three |
+| Linux, macOS, Windows | bash 3.2 or newer, or PowerShell 5.1 or newer | Automated tests run on Linux and Windows. **Not yet tested** on a real Mac, only with the same kind of `awk`. |
 | Vanilla Plus Shader | 3.3 | **Verified**: official archive, checked by hash |
 | Minecraft, Iris, Distant Horizons | See [the table above](#which-release-to-use) | **Verified** in the game with 26.4.1, 1.12.5 and 3.5.0 on Linux, NVIDIA and Vulkan. 26.4 only by the automatic check. |
 | Fabric Loader, Sodium | Versions required by Iris | 0.20.1 and 0.9.4 ran in the game |

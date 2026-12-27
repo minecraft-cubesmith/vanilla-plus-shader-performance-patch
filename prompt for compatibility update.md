@@ -107,7 +107,9 @@ Versions have the form `A.B.C`.
 Only if all tests and the check have passed:
 
 1. Commit to `main` with the message `X.Y.Z: ` and a short description of what has changed, and push.
-2. Wait until the workflow *Tests* of that commit has passed.
+2. Wait until the workflow *Tests* of that commit has passed. If `scripts/patch.sh` has changed, also start the workflow
+   *macOS* (`gh workflow run macos.yml`). GitHub cancels it if it has no free Mac. That is not a fault of the code, but
+   then do not claim that the change was tested on a Mac.
 3. Create the release. Tag and title are the version without a `v`:
 
    ```sh
