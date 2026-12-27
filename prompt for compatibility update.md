@@ -81,7 +81,8 @@ Versions have the form `A.B.C`.
   uv run python tools/build_release.py /tmp/vanilla-plus-dh-patcher-NEW_VERSION.zip
   ```
 
-- Check the new build with all versions. This also writes the new rows of the table:
+- Check the new build with all versions. This also writes the new rows of the table. For the same
+  versions, the new release takes the place of the old one:
 
   ```sh
   uv run --extra gl-tools python compat/run.py check --release NEW_VERSION \

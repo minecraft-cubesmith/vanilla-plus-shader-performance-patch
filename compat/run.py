@@ -96,15 +96,19 @@ def group_minecraft(names, releases):
 
 
 def make_table(state, releases):
-    """Return one row for each release and group of versions that belong together."""
+    """Return the rows. Each pair of versions is in one row only."""
     name = state["dependency"]["name"]
     lines = [
         f"| Minecraft | {name} | Release to use | Checked with |",
         "|---|---|---|---|",
     ]
+    # Only the newest release that passed with a pair of versions is worth using.
+    best = {}
+    for entry in sorted(state["entries"], key=lambda e: order(e["release"])):
+        best[entry["minecraft"], entry["dependency"]] = entry
     rows = []
-    for release in sorted({e["release"] for e in state["entries"]}, key=order):
-        entries = [e for e in state["entries"] if e["release"] == release]
+    for release in sorted({e["release"] for e in best.values()}, key=order):
+        entries = [e for e in best.values() if e["release"] == release]
         groups = {}
         for version in sorted({e["dependency"] for e in entries}, key=order):
             names = {e["minecraft"] for e in entries if e["dependency"] == version}
