@@ -14,6 +14,7 @@ from pathlib import Path
 from vanilla_plus_dh.optimizations import v3_3 as optimizations_v3_3
 from vanilla_plus_dh.patcher import PatchRequest, run
 from vanilla_plus_dh.patches import VersionPatch, v3_3
+from vanilla_plus_dh.recommended import V3_3
 from vanilla_plus_dh.validation import SupportedVersion, content_sha256
 
 _HEAD: str = """
@@ -756,6 +757,7 @@ def synthetic_version(content_hash: str) -> VersionPatch:
         build_edits=v3_3.build_edits,
         optimizations=optimizations_v3_3.OPTIMIZATIONS,
         build_performance_edits=optimizations_v3_3.build_edits,
+        recommended=V3_3,
     )
 
 
@@ -784,12 +786,20 @@ def main() -> None:
     files: dict[str, str] = synthetic_files()
     source: Path = folder / "synthetic.zip"
     source.write_bytes(build_archive(files=files))
-    run(
-        request=PatchRequest(
-            source=source, output=folder / "synthetic-dh.zip", optimize=True
-        ),
-        version_patches=(synthetic_version(content_hash=content_hash_of(files=files)),),
-    )
+    version: VersionPatch = synthetic_version(content_hash=content_hash_of(files=files))
+    for name, recommended in (
+        ("synthetic-dh.zip", False),
+        ("synthetic-recommended.zip", True),
+    ):
+        run(
+            request=PatchRequest(
+                source=source,
+                output=folder / name,
+                optimize=True,
+                recommended=recommended,
+            ),
+            version_patches=(version,),
+        )
 
 
 if __name__ == "__main__":

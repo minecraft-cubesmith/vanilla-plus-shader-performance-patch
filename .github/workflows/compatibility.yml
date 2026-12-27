@@ -1,0 +1,52 @@
+name: Compatibility
+
+# Checks the latest release with versions that it has not been checked with yet, and adds
+# those that pass to compatibility.json and the table of the README.
+on:
+  schedule:
+    - cron: "23 5 1 * *"
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: compatibility
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: astral-sh/setup-uv@v7
+      - run: sudo apt-get update && sudo apt-get install --yes libegl1 libgl1 libegl-mesa0 libgl1-mesa-dri
+      - name: Download the latest release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh release view --json tagName --jq .tagName)
+          gh release download "$tag" --pattern 'vanilla-plus-dh-patcher-*.zip' --output release.zip
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Check new versions
+        id: check
+        run: uv run --extra gl-tools python compat/run.py check --release "${{ steps.release.outputs.tag }}" --artifact release.zip
+      - name: Save the table
+        run: |
+          git config user.name "mntsx"
+          git config user.email "112613446+mntsx@users.noreply.github.com"
+          git add compatibility.json README.md
+          # The date of the check always changes. A commit per month also keeps GitHub from
+          # switching the schedule off, which it does after 60 days without any.
+          git diff --cached --quiet || git commit --message "Update the compatibility table"
+          git pull --rebase
+          git push
+      - name: Report that a new release is needed
+        if: steps.check.outputs.needs_release == 'true'
+        run: |
+          echo "::error::The latest release does not work with new versions. See the summary of this run."
+          exit 1

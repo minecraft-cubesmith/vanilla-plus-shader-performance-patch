@@ -3,7 +3,7 @@
 Usage: python tools/check_equivalence.py ORIGINAL.zip PATCHED.zip
 
 1. Without DH and with all options off, every program of PATCHED preprocesses to the
-   same tokens as ORIGINAL. PATCHED therefore has to be made without --optimize.
+   same tokens as ORIGINAL. PATCHED therefore has to be made with --neutral.
 2. The shadow optimization gives the same pixels for random coloured shadows.
 3. The sky and exposure optimizations do not change any data that is used.
 4. The passes that can be skipped really return their input while they are off.

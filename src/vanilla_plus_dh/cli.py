@@ -56,10 +56,19 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="ZIP",
         help='archive to create (default: "<input> DH.zip" next to the input)',
     )
-    parser.add_argument(
+    defaults: argparse._MutuallyExclusiveGroup = parser.add_mutually_exclusive_group()
+    defaults.add_argument(
         "--optimize",
         action="store_true",
-        help="switch on the optimizations that keep the image unchanged",
+        help=(
+            "start only with the optimizations that keep the image unchanged, "
+            "not with the recommended settings"
+        ),
+    )
+    defaults.add_argument(
+        "--neutral",
+        action="store_true",
+        help="start with every option switched off, like the original shader",
     )
     parser.add_argument(
         "--skip-optimization",
@@ -68,9 +77,14 @@ def build_parser() -> argparse.ArgumentParser:
         choices=_optimization_names(),
         metavar="NAME",
         help=(
-            "with --optimize, leave one out; repeatable "
+            "leave one optimization switched off; repeatable "
             f"({', '.join(_optimization_names())})"
         ),
+    )
+    parser.add_argument(
+        "--try-unknown-version",
+        action="store_true",
+        help="try the newest patch on a shader version that is not supported yet",
     )
     parser.add_argument(
         "--dry-run",
@@ -138,8 +152,10 @@ def format_summary(request: PatchRequest, result: PatchResult) -> str:
             f"    {item.identifier}: {item.summary}" for item in result.optimizations
         )
     else:
-        lines.append("  All switched off by default (use --optimize).")
-    lines.append("  Change them in the game: Distant Horizons > Performance.")
+        lines.append("  All switched off by default (--neutral).")
+    if request.recommended:
+        lines.append("  Upscaling, clouds, reflections, LOD light: recommended values.")
+    lines.append("  Change them in the game: shader settings > Performance.")
     lines.extend(("", "All edits verified; the rest of the shader is unchanged."))
 
     if result.output_sha256 is None:
@@ -147,6 +163,10 @@ def format_summary(request: PatchRequest, result: PatchResult) -> str:
     else:
         lines.append(f"Created: {request.output}")
         lines.append(f"SHA-256: {result.output_sha256}")
+        if result.settings_path is not None:
+            lines.append(f"Settings (keep next to it): {result.settings_path}")
+        elif request.recommended:
+            lines.append("Kept your existing settings file of this archive.")
         lines.append("For personal use only. Do not share the generated archive.")
     return "\n".join(lines)
 
@@ -162,8 +182,8 @@ def main(arguments: Sequence[str] | None = None) -> int:
     """
     parser: argparse.ArgumentParser = build_parser()
     options: argparse.Namespace = parser.parse_args(args=arguments)
-    if options.skip_optimization and not options.optimize:
-        parser.error(message="--skip-optimization needs --optimize")
+    if options.skip_optimization and options.neutral:
+        parser.error(message="--skip-optimization does not work with --neutral")
 
     logging.basicConfig(
         level=logging.DEBUG if options.verbose else logging.WARNING,
@@ -175,7 +195,9 @@ def main(arguments: Sequence[str] | None = None) -> int:
     request: PatchRequest = PatchRequest(
         source=source,
         output=options.output or source.with_name(f"{source.stem} DH.zip"),
-        optimize=options.optimize,
+        optimize=not options.neutral,
+        recommended=not (options.neutral or options.optimize),
+        try_unknown=options.try_unknown_version,
         skipped_optimizations=frozenset(options.skip_optimization),
         dry_run=options.dry_run,
         overwrite=options.overwrite,

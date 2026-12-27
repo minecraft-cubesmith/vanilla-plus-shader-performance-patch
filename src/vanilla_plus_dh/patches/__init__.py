@@ -10,6 +10,7 @@ from vanilla_plus_dh.edits import Edit
 from vanilla_plus_dh.optimizations import Optimization
 from vanilla_plus_dh.optimizations import v3_3 as optimizations_v3_3
 from vanilla_plus_dh.patches import v3_3
+from vanilla_plus_dh.recommended import V3_3, RecommendedSettings
 from vanilla_plus_dh.validation import SupportedVersion
 
 
@@ -51,12 +52,14 @@ class VersionPatch:
         build_edits: Builds the DH compatibility edits.
         optimizations: Optimizations that ``--optimize`` can switch on.
         build_performance_edits: Builds the edits that add the performance options.
+        recommended: Settings that a normal run starts with.
     """
 
     version: SupportedVersion
     build_edits: EditBuilder
     optimizations: tuple[Optimization, ...]
     build_performance_edits: PerformanceEditBuilder
+    recommended: RecommendedSettings
 
 
 VERSION_PATCHES: tuple[VersionPatch, ...] = (
@@ -65,5 +68,6 @@ VERSION_PATCHES: tuple[VersionPatch, ...] = (
         build_edits=v3_3.build_edits,
         optimizations=optimizations_v3_3.OPTIMIZATIONS,
         build_performance_edits=optimizations_v3_3.build_edits,
+        recommended=V3_3,
     ),
 )

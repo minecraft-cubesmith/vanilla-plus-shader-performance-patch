@@ -1,7 +1,7 @@
 """Performance options for Vanilla Plus Shader 3.3.
 
 The code of every option is always part of the patched archive, so that players can
-switch it in the game. Options start switched off unless ``--optimize`` is used.
+switch it in the game. ``recommended.py`` has the values that a normal run starts with.
 ``docs/performance-analysis.md`` holds the reasoning, the tests and the candidates that
 were rejected.
 """

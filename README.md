@@ -1,7 +1,7 @@
-# Vanilla Plus – Distant Horizons Patcher
+# vanilla-plus-shader-performance-patch
 
 An unofficial tool that adds [Distant Horizons](https://modrinth.com/mod/distanthorizons)
-support to **your own copy** of
+support and performance options to **your own copy** of
 [Vanilla Plus Shader](https://modrinth.com/shader/vanilla-plus-shader) 3.3 by RRe36,
 for use with [Iris](https://modrinth.com/mod/iris).
 
@@ -9,14 +9,22 @@ This repository contains no part of Vanilla Plus. It is an independent project. 
 not affiliated with, endorsed by or supported by RRe36, Iris or Distant Horizons. Please
 do not send problems with patched shaders to them.
 
-> **Status: 0.18.0, tried once in Minecraft.** Version 0.2.0 loaded and ran on Minecraft
-> 26.4.1 with DH 3.5.0, Vulkan and an NVIDIA card. The options that are new since
-> 0.3.0 have not been tried in the game. Every shader program compiles and
-> links on a real OpenGL driver, and test scenes render correctly outside of the game.
-> See [what has been verified](#requirements-and-compatibility).
+What it does, in short:
+
+- **Distant Horizons support:** distant terrain gets the light, water, fog, clouds and reflections of the pack.
+- **Less work per frame:** cached clouds, light and reflections, skipped passes, and fewer texture reads.
+- **Upscaling:** FSR 1 or temporal upscaling (TAAU) from 50 to 100 % of the resolution.
+- Every optimization is an option in the shader settings.
+
+Two mods do what a shader pack cannot do itself, and they work well with it:
+[iris-performance-tweaks](https://github.com/minecraft-cubesmith/iris-performance-tweaks) for shadows and
+[DH-cache-tweaks](https://github.com/minecraft-cubesmith/DH-cache-tweaks) for distant terrain.
 
 ## Contents
 
+- [Which release to use](#which-release-to-use)
+- [Version numbers](#version-numbers)
+- [Use of AI](#use-of-ai)
 - [Project overview](#project-overview)
 - [Why a patcher?](#why-a-patcher)
 - [Requirements and compatibility](#requirements-and-compatibility)
@@ -28,6 +36,49 @@ do not send problems with patched shaders to them.
 - [Development](#development)
 - [Credits and references](#credits-and-references)
 - [License](#license)
+
+## Which release to use
+
+<!-- compatibility:begin (written by compat/run.py) -->
+| Minecraft | Vanilla Plus | Release to use | Checked with |
+|---|---|---|---|
+| **26.4.X** | **3.3** | [1.1.1](https://github.com/minecraft-cubesmith/vanilla-plus-shader-performance-patch/releases/tag/1.1.1) | Iris 1.12.5, Distant Horizons 3.5.0 |
+
+Last automatic check: 2026-12-27.
+<!-- compatibility:end -->
+
+`26.4.X` stands for every release that begins with 26.4 and exists at the time of the check. The check
+patches the official download, compiles all programs of the result with a real OpenGL driver, and looks for everything
+the patch needs in Iris. It does not start the game, so it cannot find wrong images. Minecraft 26.4.1 was also played
+with Vanilla Plus 3.3, Iris 1.12.5, Distant Horizons 3.5.0 and Vulkan on an NVIDIA card.
+
+On the first day of each month, [a workflow](../../actions/workflows/compatibility.yml) looks for new versions of
+Minecraft and Vanilla Plus. If the latest release passes with them, the workflow adds them to this table. If it does not,
+the workflow fails, and a new release is needed. For that there is a
+[prompt for a language model](prompt%20for%20compatibility%20update.md).
+
+## Version numbers
+
+A version has the form `A.B.C`, for example 1.1.1.
+
+| Number | Increases when |
+|---|---|
+| **A** | the patch does something new or different |
+| **B** | the code had to be adapted to a change in Iris, Distant Horizons or Vanilla Plus |
+| **C** | it was only built again for new versions of them, without changes to the code |
+
+Numbers to the right of an increased one start again at 0. Versions 0.x are the development history from before the
+first release.
+
+## Use of AI
+
+An AI assistant (a large language model) was used to develop this project.
+
+- **Used for:** writing most of the code, tests, tools and documentation, studying the source code of the projects it
+  works with, and analysing logs and measurements.
+- **Not used for:** deciding what to optimise and how much image quality to give up for it, playing and judging the
+  result in Minecraft, choosing the default settings, and deciding what to publish. A person did that.
+- **Not included:** the patched shader contains no AI, no generated images or textures, and sends no data anywhere.
 
 ## Project overview
 
@@ -46,8 +97,8 @@ The patcher adds these programs and connects LODs to the rest of the pack:
 - A *Performance* page in the shader settings offers extra speed. Each option can be
   switched in the game.
 
-Without DH, or with DH rendering switched off, the shader programs are identical to the
-original after preprocessing.
+Patched with `--neutral` and without DH, or with DH rendering switched off, the shader
+programs are identical to the original after preprocessing.
 
 ## Why a patcher?
 
@@ -88,15 +139,12 @@ author objects, please respect that. This section is information, not legal advi
 
 | Component | Version | Status |
 | --- | --- | --- |
-| Python | 3.11 or newer | Tests pass on 3.11, 3.12 and 3.13 (Linux). CI is set up for 3.11 and 3.14. |
-| Vanilla Plus Shader | 3.3 | **Verified**: official archive from GitHub, checked by hash |
-| Minecraft | 26.4 and 26.4.1 | 26.4.1: version 0.2.0 ran for one user. 26.4: **untested**. |
-| Fabric Loader | Version required by Iris | Target, **untested** |
-| Iris | 1.12.5 | Target, **untested**. Interfaces checked in the source of branch `26.4`. |
-| Sodium | 0.9.4 | Target, **untested** |
-| Distant Horizons | 3.5.0, or 3.4.1 on Minecraft 26.4 | 3.5.0: version 0.2.0 ran for one user. 3.4.1: **untested**. |
-| OpenGL backend | 4.0 or newer | All programs compile on Mesa 25.2 (OpenGL 4.5) |
-| Vulkan backend | Minecraft 26.4 and newer with Iris 1.12 | *Expected*; see the note below |
+| Python | 3.11 or newer | Tests run on 3.11 and 3.14 |
+| Vanilla Plus Shader | 3.3 | **Verified**: official archive, checked by hash |
+| Minecraft, Iris, Distant Horizons | See [the table above](#which-release-to-use) | **Verified** in the game with 26.4.1, 1.12.5 and 3.5.0 on Linux, NVIDIA and Vulkan. 26.4 only by the automatic check. |
+| Fabric Loader, Sodium | Versions required by Iris | 0.20.1 and 0.9.4 ran in the game |
+| OpenGL backend | 4.0 or newer | All programs compile on Mesa 25.2 (OpenGL 4.5). **Untested** in the game. |
+| Vulkan backend | Minecraft 26.4 and newer with Iris 1.12 | **Verified** in the game on NVIDIA |
 
 *Verified* means that it was tested. *Expected* means that documentation or source code
 suggests that it works. *Untested* means that nobody has run it in the game yet.
@@ -109,7 +157,7 @@ suggests that it works. *Untested* means that nobody has run it in the game yet.
 - **Vulkan**: Iris translates shader packs itself, so the pack does not need separate
   Vulkan code. The patch uses only interfaces that Iris provides for both backends. All
   programs also compile in the strict GLSL 4.5 core form that Iris creates before it
-  generates SPIR-V. They were not compiled to SPIR-V or run on a Vulkan driver.
+  generates SPIR-V.
 - The patch does not use the new block ID interface of DH 3.5.0, because Iris has to
   support it first.
 - Older versions are expected to work if Iris supports DH programs. The DH code of Iris
@@ -122,8 +170,9 @@ suggests that it works. *Untested* means that nobody has run it in the game yet.
 
 ### 1. Get the patcher
 
-Install [uv](https://docs.astral.sh/uv/). Download this repository as a ZIP archive and
-extract it, or clone it with Git. Then open a terminal in the extracted folder.
+Install [uv](https://docs.astral.sh/uv/). Download the ZIP file of the
+[release for your versions](#which-release-to-use) and extract it. Then open a terminal in
+the extracted folder.
 
 There is nothing else to install. `uv run` creates a virtual environment in the `.venv`
 folder of the project and leaves your system Python alone. If you have no suitable
@@ -181,14 +230,17 @@ uv run vanilla-plus-dh --input "VanillaPlus_v3.3.zip" --output "Vanilla Plus 3.3
 ```
 
 The tool checks the version, applies the edits, verifies them, writes the new archive
-and prints what it changed. Your original file is never modified.
+and prints what it changed. Your original file is never modified. Next to the archive it
+writes a settings file, see [step 5](#5-choose-the-settings-optional).
 
 | Argument | Meaning |
 | --- | --- |
 | `--input ZIP` | Original archive. Required. |
 | `--output ZIP` | Archive to create. Default: `<input> DH.zip` next to the input. |
-| `--optimize` | Switch on the [optimizations](#performance-optimizations) that keep the image unchanged. |
-| `--skip-optimization NAME` | With `--optimize`, leave one switched off. Repeatable. |
+| `--optimize` | Start only with the [optimizations](#performance-optimizations) that keep the image unchanged, not with the recommended settings. |
+| `--neutral` | Start with every option switched off, like the original shader. |
+| `--skip-optimization NAME` | Leave one of these optimizations switched off. Repeatable. |
+| `--try-unknown-version` | Try the patch on a version of the shader that is not supported yet. Every edit still has to fit. |
 | `--dry-run` | Run every step and check, but write nothing. |
 | `--overwrite` | Replace the output if it exists. The input is always protected. |
 | `--show-diff` | Print a diff. It quotes the original shader, so do not publish it. |
@@ -197,22 +249,34 @@ and prints what it changed. Your original file is never modified.
 
 The exit code is 0 on success, 1 if patching failed and 2 for wrong arguments.
 
-### 5. Enable optimizations (optional)
+### 5. Choose the settings (optional)
 
-```bash
-uv run vanilla-plus-dh \
-    --input "VanillaPlus_v3.3.zip" \
-    --output "Vanilla Plus 3.3 DH Optimized.zip" \
-    --optimize
-```
+The patched shader starts with **recommended settings**. They are made for a high frame rate
+with Distant Horizons on a laptop graphics card, and some of them are a matter of taste:
 
-This only changes which options start switched on. Every patched archive has the
-*Performance* page, so you can also change them later in the game.
+| Where | Setting | Value |
+| --- | --- | --- |
+| Patch | Optimizations that keep the image unchanged | On |
+| Patch | Upscaling, Render Resolution | TAAU, 70 % |
+| Patch | Half-Resolution Clouds, Cloud Map | On |
+| Patch | Half-Resolution Reflection Rays, Frames per Reflection Update, LOD Reflection Quality | On, 2, 12 |
+| Patch | LOD Light per Face, Light Colour Cache, No Shadow Lookup in Caves | On |
+| Vanilla Plus | Reflections, SSAO, depth of field, custom water colour and normals | On |
+| Vanilla Plus | Bloom, fog | Off (if you switch fog on, it starts at 0.9 with a falloff of 0.3) |
+| Vanilla Plus | Cloud height, colour preset | 200, 2 |
+
+The patch never edits an option of Vanilla Plus. Their values are in the settings file next
+to the archive, for example `Vanilla Plus 3.3 DH.zip.txt`, where Iris keeps them too. **The
+patcher never replaces an existing settings file**, so your own choices stay.
+
+For the look of the original, use `--neutral`, or `--optimize` for only what does not
+change the image. No settings file is written then. Every archive has all options, so you
+can also change them in the game.
 
 ### 6. Install and select the shader
 
-1. Copy the generated archive into the `shaderpacks` folder of your Minecraft folder. Do
-   not extract it. The default Minecraft folder is `%APPDATA%\.minecraft` on Windows,
+1. Copy the generated archive and its `.txt` file into the `shaderpacks` folder of your
+   Minecraft folder. Do not extract the archive. The default Minecraft folder is `%APPDATA%\.minecraft` on Windows,
    `~/Library/Application Support/minecraft` on macOS and `~/.minecraft` on Linux.
 2. In the game, open **Options → Video Settings → Shader Packs**.
 3. Select the patched pack and choose **Apply**.
@@ -329,7 +393,7 @@ values.
 Open the shader settings and choose **Performance**. Iris reloads the
 shader when you apply a change.
 
-**These keep the image unchanged, except for the last two, which are nearly invisible.** They are off by default and on with `--optimize`.
+**These keep the image unchanged, except for the last two, which are nearly invisible.** They are on by default and off with `--neutral`.
 
 | Setting | Command-line name | What it saves |
 | --- | --- | --- |
@@ -345,7 +409,7 @@ shader when you apply a change.
 | Skip Invisible Blur | `skip-small-blur` | Depth of field where it blurs by less than half a pixel. This one changes the image, but by less than that. |
 | Cheaper Depth of Field | `fast-depth-of-field` | Depth of field takes 4 to 32 larger samples, depending on the blur, instead of 30 to 60. This one changes the image slightly where it is strongly blurred. |
 
-**These change very little.** They always start switched off.
+**These change very little.** The recommended settings use some of them, see [step 5](#5-choose-the-settings-optional).
 
 | Setting | What it saves | What can look different |
 | --- | --- | --- |
@@ -360,7 +424,7 @@ shader when you apply a change.
 | No Shadow Lookup in Caves | All shadow samples on blocks without sky light | Very low sun no longer reaches deep into tunnels |
 
 **Upscaling** draws the scene with fewer pixels and enlarges it before depth of field, bloom
-and grading. It starts switched off. The interface of the game always keeps its full
+and grading. The recommended settings use TAAU at 70 %. The interface of the game always keeps its full
 resolution.
 
 | Setting | Values | Effect |
@@ -372,7 +436,7 @@ The sharpening of the pack gets stronger while upscaling is on. Vertices, the sh
 cloud map and everything after the upscaler cost the same as before, so the frame rate
 grows less than the number of pixels falls. With a frame limit it does not grow at all.
 
-**These depend on the graphics card.** They always start switched off, because a software
+**These depend on the graphics card.** They are on with the recommended settings. A software
 renderer cannot tell whether they help. Compare them in the game.
 
 | Setting | What it does | What can look different |
@@ -388,14 +452,14 @@ sudden changes of the light always show at once.
 | LOD Light Update at 32 Chunks | 5 s | Time between updates of the LOD light. At other distances it is this value × chunks / 32. |
 | Longest LOD Light Update | 10 s | Upper limit for that time |
 
-**These trade quality for speed.** They always start with the original quality.
+**These trade quality for speed.** The recommended settings lower the second one to 12.
 
 | Setting | Original | Effect of lower values |
 | --- | --- | --- |
 | Cloud Light Quality | 5 | Cloud shading gets a little coarser |
 | LOD Reflection Quality | 24 | Reflections of LODs can have gaps |
 
-**No FPS gain has been measured on a graphics card.** On a software renderer, the
+**The FPS gain of the options has not been compared on a graphics card.** On a software renderer, the
 options that keep the image reduced the time of a test frame with default settings by
 17 to 19 %, or 14 % when comparing medians. Tests confirmed that the image is identical.
 With two-step bloom it was 19 to 23 %. How much a real GPU gains
@@ -434,10 +498,10 @@ shader or Iris' `patched_shaders` folder, because both contain the original code
 
 **Not verified yet**
 
-- One user ran version 0.2.0 on NVIDIA with Vulkan. The [checklist](docs/manual-testing.md)
-  has not been worked through, and AMD and Intel drivers are untested.
-- Everything that is new since 0.3.0 was only tested outside of the game.
-- No frame rate has been measured.
+- The patch ran in the game on NVIDIA with Vulkan only. The
+  [checklist](docs/manual-testing.md) has not been worked through, and AMD and Intel drivers
+  are untested.
+- The gain in frame rate of each option has not been compared in the game.
 
 **Technical limits**
 

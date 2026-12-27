@@ -211,7 +211,7 @@ is fully lit: 1 gather instead of 2 per sample in open sunlight.
 | Visual difference | At most 0.25 of 255 in the test scene. Up to 20 of 255 on about 200 pixels beside artificial lights 5 to 40 times as bright as white. |
 | Result | Both passes 127 → 67 ms |
 
-These start switched off, also with `--optimize`.
+These start switched off with `--optimize` and `--neutral`. The recommended settings use some of them.
 
 ### `VPDH_HALF_CLOUDS`
 

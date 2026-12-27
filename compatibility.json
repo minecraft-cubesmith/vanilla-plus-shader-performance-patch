@@ -1,0 +1,43 @@
+{
+  "repository": "minecraft-cubesmith/vanilla-plus-shader-performance-patch",
+  "dependency": {
+    "name": "Vanilla Plus",
+    "slug": "vanilla-plus-shader",
+    "loader": "iris",
+    "per_minecraft": false,
+    "betas": false
+  },
+  "companions": [
+    {
+      "name": "Iris",
+      "slug": "iris"
+    },
+    {
+      "name": "Distant Horizons",
+      "slug": "distanthorizons"
+    }
+  ],
+  "first_minecraft": "26.4",
+  "first_dependency": "3.3",
+  "last_check": "2026-12-27",
+  "entries": [
+    {
+      "release": "1.1.1",
+      "minecraft": "26.4",
+      "dependency": "3.3",
+      "with": {
+        "Iris": "1.12.5",
+        "Distant Horizons": "3.5.0"
+      }
+    },
+    {
+      "release": "1.1.1",
+      "minecraft": "26.4.1",
+      "dependency": "3.3",
+      "with": {
+        "Iris": "1.12.5",
+        "Distant Horizons": "3.5.0"
+      }
+    }
+  ]
+}

@@ -18,7 +18,7 @@ IGNORED: frozenset[str] = frozenset(
     }
 )
 ALLOWED_SUFFIXES: frozenset[str] = frozenset(
-    {".py", ".glsl", ".md", ".toml", ".yml", ".lock", ""}
+    {".py", ".glsl", ".md", ".toml", ".yml", ".lock", ".json", ""}
 )
 
 
@@ -65,7 +65,7 @@ class RepositoryTests(unittest.TestCase):
             for holder in notice.findall(string=path.read_text(encoding="utf-8")):
                 with self.subTest(path=path):
                     expected: str = FOREIGN_NOTICES.get(
-                        path.name, "vanilla-plus-dh-patcher"
+                        path.name, "minecraft-cubesmith"
                     )
                     self.assertIn(member=expected, container=holder)
 

@@ -384,16 +384,66 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn(member="limit-exposure-passes", container=stdout.getvalue())
         self.assertIn(member="Do not share", container=stdout.getvalue())
 
-    def test_skip_needs_optimize(self) -> None:
+    def test_skip_does_not_work_with_neutral(self) -> None:
         """A flag without effect is a usage error."""
         with (
             contextlib.redirect_stderr(new_target=io.StringIO()),
             self.assertRaises(SystemExit) as caught,
         ):
             cli.main(
-                arguments=["--input", "a", "--skip-optimization", "skip-copy-passes"]
+                arguments=[
+                    *("--input", "a", "--neutral"),
+                    *("--skip-optimization", "skip-copy-passes"),
+                ]
             )
         self.assertEqual(first=caught.exception.code, second=2)
+
+    def test_recommended_settings(self) -> None:
+        """Options of the patch change in the archive, those of the pack do not."""
+        self.patch(output=self.folder / "plain.zip", optimize=True)
+        result: PatchResult = self.patch(optimize=True, recommended=True)
+        plain: dict[str, str] = read_zip(path=self.folder / "plain.zip")
+        patched: dict[str, str] = read_zip(path=self.output)
+        self.assertEqual(
+            first={name for name in patched if patched[name] != plain[name]},
+            second={
+                "shaders/lib/vpdh/optimizations.glsl",
+                "shaders/lib/vpdh/upscaling.glsl",
+            },
+        )
+        for line in ("#define VPDH_UPSCALER 2 ", "#define VPDH_RENDER_SCALE 70 "):
+            self.assertIn(
+                member=f"\n{line}", container=patched["shaders/lib/vpdh/upscaling.glsl"]
+            )
+        self.assertIn(
+            member="\n#define VPDH_CLOUD_MAP\n",
+            container=patched["shaders/lib/vpdh/optimizations.glsl"],
+        )
+        self.assertEqual(
+            first=result.settings_path, second=self.folder / "pack DH.zip.txt"
+        )
+        self.assertIn(
+            member="\nssaoEnabled=true\n",
+            container=(self.folder / "pack DH.zip.txt").read_text(encoding="utf-8"),
+        )
+
+    def test_keeps_the_settings_of_the_player(self) -> None:
+        """An existing settings file is never replaced."""
+        settings: Path = self.folder / "pack DH.zip.txt"
+        settings.write_text(data="fogStart=0.5\n", encoding="utf-8")
+        result: PatchResult = self.patch(recommended=True)
+        self.assertIsNone(obj=result.settings_path)
+        self.assertEqual(
+            first=settings.read_text(encoding="utf-8"), second="fogStart=0.5\n"
+        )
+
+    def test_unknown_version_only_on_request(self) -> None:
+        """A new version of the shader is refused unless the user wants to try it."""
+        self.files["shaders/new.glsl"] = "// new\n"
+        self.source.write_bytes(synthetic_pack.build_archive(files=self.files))
+        with self.assertRaises(UnsupportedVersionError):
+            self.patch()
+        self.assertEqual(first=self.patch(try_unknown=True).version, second="unknown")
 
 
 @unittest.skipUnless(

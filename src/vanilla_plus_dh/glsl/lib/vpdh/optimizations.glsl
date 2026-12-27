@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Part of vanilla-plus-dh-patcher. Independent code, not written by RRe36.
 //
-// Options of the "Performance" page. The patcher switches the first group on when it
-// is called with --optimize. Everything else starts with the original behaviour.
+// Options of the "Performance" page, with the original behaviour as default. The patcher
+// changes the defaults, see recommended.py and Optimization.
 
 #ifndef VPDH_OPTIMIZATIONS
 #define VPDH_OPTIMIZATIONS

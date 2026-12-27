@@ -13,6 +13,7 @@ from vanilla_plus_dh.edits import Edit, Insertion, apply_insertion
 from vanilla_plus_dh.errors import ArchiveError, EditError, OutputError
 from vanilla_plus_dh.optimizations import Optimization
 from vanilla_plus_dh.patches import VERSION_PATCHES, VersionPatch
+from vanilla_plus_dh.recommended import apply_defaults, settings_file
 from vanilla_plus_dh.validation import (
     MANIFEST_NAME,
     SupportedVersion,
@@ -40,6 +41,8 @@ class PatchRequest:
         dry_run: Whether to stop before writing the output.
         overwrite: Whether an existing output may be replaced.
         with_diff: Whether to compute a local diff.
+        recommended: Whether to start with the recommended settings.
+        try_unknown: Whether to try the newest patch on an unknown shader version.
     """
 
     source: Path
@@ -49,6 +52,8 @@ class PatchRequest:
     dry_run: bool = False
     overwrite: bool = False
     with_diff: bool = False
+    recommended: bool = False
+    try_unknown: bool = False
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -63,6 +68,7 @@ class PatchResult:
         optimizations: Optimizations that start switched on.
         output_sha256: Hash of the output, or None after a dry run.
         diff: Unified diff, or an empty string if not requested.
+        settings_path: Settings file that was written, or None.
     """
 
     version: str
@@ -72,6 +78,7 @@ class PatchResult:
     optimizations: tuple[Optimization, ...]
     output_sha256: str | None
     diff: str
+    settings_path: Path | None = None
 
 
 def _check_paths(request: PatchRequest) -> None:
@@ -186,10 +193,13 @@ def run(
             archive_hash=source_hash,
             root=original,
             supported=tuple(patch.version for patch in version_patches),
+            try_unknown=request.try_unknown,
         )
         LOGGER.info("Identified Vanilla Plus Shader %s", version.name)
+        # An unknown version, if allowed, gets the patch of the newest known one.
         patch: VersionPatch = next(
-            patch for patch in version_patches if patch.version == version
+            (patch for patch in version_patches if patch.version == version),
+            version_patches[-1],
         )
 
         compatibility: tuple[Edit, ...] = patch.build_edits(
@@ -204,6 +214,8 @@ def run(
         performance: tuple[Edit, ...] = patch.build_performance_edits(
             enabled=frozenset(item.identifier for item in optimizations)
         )
+        if request.recommended:
+            performance = apply_defaults(edits=performance, settings=patch.recommended)
         edits: tuple[Edit, ...] = (*compatibility, *performance)
 
         shutil.copytree(src=original, dst=patched)
@@ -225,12 +237,20 @@ def run(
         )
 
         output_hash: str | None = None
+        settings_path: Path | None = None
         if not request.dry_run:
             write_archive(
                 root=patched, output=request.output, overwrite=request.overwrite
             )
             output_hash = file_sha256(path=request.output)
             LOGGER.info("Wrote %s", request.output)
+            # Iris keeps the choices of the player in this file, so never replace it.
+            settings: Path = request.output.with_name(f"{request.output.name}.txt")
+            if request.recommended and not settings.exists():
+                write_text(
+                    path=settings, text=settings_file(settings=patch.recommended)
+                )
+                settings_path = settings
 
     if file_sha256(path=request.source) != source_hash:
         raise ArchiveError("The input archive changed while it was being patched")
@@ -243,4 +263,5 @@ def run(
         optimizations=optimizations,
         output_sha256=output_hash,
         diff=diff,
+        settings_path=settings_path,
     )

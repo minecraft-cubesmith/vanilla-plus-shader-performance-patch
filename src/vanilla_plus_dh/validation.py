@@ -82,6 +82,7 @@ def identify_version(
     archive_hash: str,
     root: Path,
     supported: tuple[SupportedVersion, ...],
+    try_unknown: bool = False,
 ) -> SupportedVersion:
     """Find out which supported release an archive contains.
 
@@ -89,6 +90,7 @@ def identify_version(
         archive_hash: SHA-256 digest of the input archive.
         root: Directory with the extracted archive.
         supported: Releases that can be patched.
+        try_unknown: Return a new entry for unknown content instead of an error.
 
     Returns:
         The matching release.
@@ -106,6 +108,11 @@ def identify_version(
     for version in supported:
         if version.content_sha256 == content_hash:
             return version
+
+    if try_unknown:
+        return SupportedVersion(
+            name="unknown", archive_sha256=archive_hash, content_sha256=content_hash
+        )
 
     names: str = ", ".join(version.name for version in supported)
     raise UnsupportedVersionError(
