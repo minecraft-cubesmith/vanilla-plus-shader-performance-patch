@@ -160,6 +160,13 @@ _FORWARD_VERTEX: str = """
 #include "/lib/head.glsl"
 #include "/lib/atmos/@PALETTE@.glsl"
 
+out vec2 uv;
+out vec4 tint;
+out vec3 shadowPosition;
+flat out vec3 vertexNormal;
+flat out int matID;
+out vec2 lightmapUV;
+
 uniform vec2 taaOffset;
 
 void main() {
@@ -167,6 +174,12 @@ void main() {
     #ifdef taaEnabled
         gl_Position.xy += taaOffset * gl_Position.w;
     #endif
+    uv = gl_MultiTexCoord0.xy;
+    tint = gl_Color;
+    shadowPosition = gl_Vertex.xyz;
+    vertexNormal = gl_Normal;
+    matID = 1;
+    lightmapUV = gl_MultiTexCoord1.xy;
     getColorPalette();
 }
 """
