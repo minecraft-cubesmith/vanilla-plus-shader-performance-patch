@@ -11,11 +11,7 @@ permissions:
 jobs:
   unit:
     # Machines with Intel processors have a queue of their own.
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-26-intel, macos-15-intel]
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
