@@ -38,6 +38,24 @@
         "Iris": "1.12.5",
         "Distant Horizons": "3.5.0"
       }
+    },
+    {
+      "release": "1.1.2",
+      "minecraft": "26.4",
+      "dependency": "3.3",
+      "with": {
+        "Iris": "1.12.5",
+        "Distant Horizons": "3.5.0"
+      }
+    },
+    {
+      "release": "1.1.2",
+      "minecraft": "26.4.1",
+      "dependency": "3.3",
+      "with": {
+        "Iris": "1.12.5",
+        "Distant Horizons": "3.5.0"
+      }
     }
   ]
 }
