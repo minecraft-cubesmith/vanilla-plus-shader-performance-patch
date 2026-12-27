@@ -183,7 +183,7 @@ insert_block() { # file payload identifier position comment anchor following pat
             position = ENVIRON["POSITION"]
             newline = "\n"
             for (i = 1; i < NR; i++) if (line[i] ~ /\r$/) newline = "\r\n"
-            begin = position == "end" ? "END-OF-FILE" : "BEGIN"
+            begin = (position == "end" ? "END-OF-FILE" : "BEGIN")
             block = ENVIRON["COMMENT"] " [VPDH:" begin " " ENVIRON["ID"] "]"
             while ((getline text < ENVIRON["PAYLOAD"]) > 0) block = block newline text
             block = block newline ENVIRON["COMMENT"] " [VPDH:END " ENVIRON["ID"] "]"
@@ -197,7 +197,7 @@ insert_block() { # file payload identifier position comment anchor following pat
                     if (following != "-" && (i == NR || line[i + 1] !~ following)) continue
                     found++
                     target = i
-                    if (position == "after") target += following == "-" ? 1 : 2
+                    if (position == "after") target += (following == "-" ? 1 : 2)
                 }
                 if (found != 1 || target > NR) {
                     printf "ERROR: %s: edit %s expected 1 match, found %d\n", ENVIRON["NAME"], ENVIRON["ID"], found > "/dev/stderr"
@@ -206,7 +206,7 @@ insert_block() { # file payload identifier position comment anchor following pat
             }
             for (i = 1; i <= NR; i++) {
                 if (i == target) printf "%s%s", block, newline
-                printf "%s%s", line[i], i < NR ? "\n" : ""
+                printf "%s%s", line[i], (i < NR ? "\n" : "")
             }
             if (position == "end") printf "%s%s", newline, block
         }'
@@ -218,7 +218,7 @@ property_line() { # key
     KEY="$1=" awk '
         { sub(/\r$/, "") }
         continued { sub(/^[ \t]+/, "") }
-        { text = continued ? text $0 : $0; continued = 0 }
+        { text = (continued ? text $0 : $0); continued = 0 }
         /\\$/ { text = substr(text, 1, length(text) - 1); continued = 1; next }
         index(text, ENVIRON["KEY"]) == 1 { found++; result = text }
         END { if (found != 1) exit 1; print result }
@@ -310,7 +310,7 @@ fi
 strip_blocks() {
     { cat "$1"; printf X; } | awk '
         function flush() {
-            if (held) printf "%s%s", printed++ ? "\n" : "", previous
+            if (held) printf "%s%s", (printed++ ? "\n" : ""), previous
             held = 0
         }
         inside {

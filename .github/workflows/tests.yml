@@ -25,6 +25,20 @@ jobs:
       - run: vanilla-plus-dh --help
       - run: python tools/build_release.py release.zip
 
+  # macOS has the awk of BSD, which is stricter. This also covers it when GitHub has no
+  # free machine with macOS.
+  bsd-awk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: sudo apt-get update && sudo apt-get install --yes original-awk
+      - run: sudo update-alternatives --set awk /usr/bin/original-awk && awk --version
+      - run: python -m pip install .
+      - run: python -m unittest tests.test_scripts --verbose
+
   glsl:
     # Compiles this project's GLSL inside the synthetic pack, not the real shader.
     runs-on: ubuntu-latest
