@@ -65,7 +65,7 @@ A version has the form `A.B.C`, for example 1.1.1.
 |---|---|
 | **A** | the patch does something new or different |
 | **B** | the code had to be adapted to a change in Iris, Distant Horizons or Vanilla Plus |
-| **C** | it was only built again for new versions of them, without changes to the code |
+| **C** | it was only built again for new versions of them, without changes to the code, or a bug was fixed |
 
 Numbers to the right of an increased one start again at 0. Versions 0.x are the development history from before the
 first release.

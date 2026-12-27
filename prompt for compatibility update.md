@@ -65,7 +65,8 @@ release.
 
 Versions have the form `A.B.C`.
 
-- **C** + 1 if you only had to build it again or allow new versions, for example a higher limit of a dependency.
+- **C** + 1 if you only had to build it again or allow new versions, for example a higher limit of a dependency, or if you
+  only fixed a bug of this project.
 - **B** + 1 and C = 0 if you had to adapt code to a change in another project. This is the usual case here.
 - **A** + 1 and B = C = 0 only if the project itself does something new or different. A compatibility update never does.
 
