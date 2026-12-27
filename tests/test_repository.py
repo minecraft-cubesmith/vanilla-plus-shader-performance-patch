@@ -18,7 +18,10 @@ IGNORED: frozenset[str] = frozenset(
     }
 )
 ALLOWED_SUFFIXES: frozenset[str] = frozenset(
-    {".py", ".glsl", ".md", ".toml", ".yml", ".lock", ".json", ""}
+    {
+        *(".py", ".glsl", ".md", ".toml", ".yml", ".lock", ".json", ""),
+        *(".sh", ".ps1", ".cmd"),
+    }
 )
 
 
@@ -51,7 +54,7 @@ class RepositoryTests(unittest.TestCase):
     def test_only_expected_file_types(self) -> None:
         """Archives, diffs, images and shader stages do not belong here."""
         for path in repository_files():
-            if path.name == ".gitignore":
+            if path.name in (".gitignore", ".gitattributes"):
                 continue
             with self.subTest(path=path):
                 self.assertIn(member=path.suffix, container=ALLOWED_SUFFIXES)

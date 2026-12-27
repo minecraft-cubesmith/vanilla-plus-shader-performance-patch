@@ -270,15 +270,15 @@ def _geometry_edits() -> list[Edit]:
 
     for path, anchor, name in (
         *(
-            (f"{f}.vsh", r"^\s*gl_Position\.xy \+= taaOffset", "gl_Position")
+            (f"{f}.vsh", r"^[ \t]*gl_Position\.xy \+= taaOffset", "gl_Position")
             for f in forward
         ),
         (
             "program/gbuffer/line.glsl",
-            r"^\s*gl_Position\.xy \+= taaOffset",
+            r"^[ \t]*gl_Position\.xy \+= taaOffset",
             "gl_Position",
         ),
-        ("program/gbuffer/overlay.vsh", r"^\s*pos\.xy \+= taaOffset", "pos"),
+        ("program/gbuffer/overlay.vsh", r"^[ \t]*pos\.xy \+= taaOffset", "pos"),
     ):
         edits.append(
             _insert("corner", path, after, anchor, _CORNER.format(position=name), move)
@@ -289,7 +289,7 @@ def _geometry_edits() -> list[Edit]:
                 "corner",
                 f"{world}/gbuffers_skytextured.vsh",
                 after,
-                r"^\s*gl_Position = gl_ProjectionMatrix \* gl_Position;",
+                r"^[ \t]*gl_Position = gl_ProjectionMatrix \* gl_Position;",
                 _CORNER_ALONE.format(position="gl_Position"),
                 move,
             )
@@ -309,7 +309,7 @@ def _geometry_edits() -> list[Edit]:
             "corner",
             "world0/gbuffers_weather.vsh",
             before,
-            r"^\s*gl_Position = pos;",
+            r"^[ \t]*gl_Position = pos;",
             _CORNER_ALONE.format(position="pos"),
             move,
         )
@@ -325,7 +325,7 @@ def _geometry_edits() -> list[Edit]:
             "unused",
             "program/gbuffer/line.glsl",
             before,
-            r"^\s*vec4 sceneColor\s*= tint;",
+            r"^[ \t]*vec4 sceneColor\s*= tint;",
             _UNUSED,
             skip,
         )
@@ -370,7 +370,7 @@ def _screen_edits() -> list[Edit]:
         )
         edits.append(_insert("reads", path, before, main, _READS_BEGIN, read))
         if world == "world0":
-            sky: str = r"^\s*vec3 skyColor\s*=\s*texture\(colortex3\b"
+            sky: str = r"^[ \t]*vec3 skyColor\s*=\s*texture\(colortex3\b"
             edits.append(_insert("sky", path, before, sky, _READS_END, stop))
             edits.append(_insert("sky-end", path, after, sky, _READS_BEGIN, read))
 
@@ -395,12 +395,12 @@ def _screen_edits() -> list[Edit]:
             _READS_BEGIN,
             read,
         ),
-        ("reads", capture, before, r"^\s*vec3 depthSample\s*=", _READS_BEGIN, read),
+        ("reads", capture, before, r"^[ \t]*vec3 depthSample\s*=", _READS_BEGIN, read),
         (
             "reads-end",
             capture,
             before,
-            r"^\s*vec3 scenePos\s*= captureScenePos",
+            r"^[ \t]*vec3 scenePos\s*= captureScenePos",
             _READS_END,
             stop,
         ),
@@ -423,12 +423,20 @@ def _screen_edits() -> list[Edit]:
             _FOCUS + _READS_BEGIN,
             read,
         ),
-        ("focus-end", grading, after, r"^\s*if \(stex\(depthtex0\)", _READS_END, stop),
+        (
+            "focus-end",
+            grading,
+            after,
+            r"^[ \t]*if \(stex\(depthtex0\)",
+            _READS_END,
+            stop,
+        ),
         (
             "sharpen",
             "program/grade/final.fsh",
             before,
-            r"^\s*if \(MC_RENDER_QUALITY > 0\.9\) \{\r?\n\s*sceneImage\s*= textureCAS",
+            r"^[ \t]*if \(MC_RENDER_QUALITY > 0\.9\) \{\r?\n"
+            r"[ \t]*sceneImage\s*= textureCAS",
             _SHARPEN,
             "Sharpen more after upscaling",
         ),

@@ -139,7 +139,7 @@ author objects, please respect that. This section is information, not legal advi
 
 | Component | Version | Status |
 | --- | --- | --- |
-| Python | 3.11 or newer | Tests run on 3.11 and 3.14 |
+| Linux, macOS, Windows | bash 3.2 or newer, or PowerShell 5.1 or newer | Automated tests run on all three |
 | Vanilla Plus Shader | 3.3 | **Verified**: official archive, checked by hash |
 | Minecraft, Iris, Distant Horizons | See [the table above](#which-release-to-use) | **Verified** in the game with 26.4.1, 1.12.5 and 3.5.0 on Linux, NVIDIA and Vulkan. 26.4 only by the automatic check. |
 | Fabric Loader, Sodium | Versions required by Iris | 0.20.1 and 0.9.4 ran in the game |
@@ -170,34 +170,16 @@ suggests that it works. *Untested* means that nobody has run it in the game yet.
 
 ### 1. Get the patcher
 
-Install [uv](https://docs.astral.sh/uv/). Download the ZIP file of the
-[release for your versions](#which-release-to-use) and extract it. Then open a terminal in
-the extracted folder.
+Download the ZIP file of the [release for your versions](#which-release-to-use) and extract
+it. There is nothing to install, and you do not need Python:
 
-There is nothing else to install. `uv run` creates a virtual environment in the `.venv`
-folder of the project and leaves your system Python alone. If you have no suitable
-Python, uv downloads one for its own use. Delete the project folder to remove the tool.
+| System | Script | Needs |
+| --- | --- | --- |
+| Linux, macOS | `patch.sh` | `bash` and `unzip`. macOS has both, most Linux distributions too. |
+| Windows | `patch.cmd`, which starts `patch.ps1` | PowerShell, which is part of Windows 10 and 11 |
 
-<details>
-<summary>Without uv</summary>
-
-You need [Python](https://www.python.org/downloads/) 3.11 or newer. The tool has no
-dependencies, so you can run it without installing it. On Linux and macOS:
-
-```bash
-PYTHONPATH=src python3 -m vanilla_plus_dh --help
-```
-
-In PowerShell on Windows:
-
-```powershell
-$env:PYTHONPATH = "src"
-py -m vanilla_plus_dh --help
-```
-
-Use this form in place of `uv run vanilla-plus-dh` below.
-
-</details>
+Both scripts create exactly the same archive. They need no internet connection. Delete the
+extracted folder to remove the tool.
 
 ### 2. Download Vanilla Plus
 
@@ -217,16 +199,22 @@ version. Start the game once without a shader and check that LODs appear.
 
 ### 4. Run the patcher
 
+Put `VanillaPlus_v3.3.zip` into the extracted folder, next to the scripts.
+
+**Linux and macOS:** open a terminal in the folder and run:
+
 ```bash
-uv run vanilla-plus-dh \
-    --input "VanillaPlus_v3.3.zip" \
-    --output "Vanilla Plus 3.3 DH.zip"
+bash patch.sh
 ```
 
-On Windows, write the command on one line:
+**Windows:** double-click `patch.cmd`. If Windows warns about a downloaded file, you can read
+both scripts in a text editor first. They are plain text.
 
-```text
-uv run vanilla-plus-dh --input "VanillaPlus_v3.3.zip" --output "Vanilla Plus 3.3 DH.zip"
+You can also give the paths yourself, in the same way on every system. On Windows, write
+`.\patch.cmd` in place of `bash patch.sh`:
+
+```bash
+bash patch.sh --input "VanillaPlus_v3.3.zip" --output "Vanilla Plus 3.3 DH.zip"
 ```
 
 The tool checks the version, applies the edits, verifies them, writes the new archive
@@ -235,7 +223,7 @@ writes a settings file, see [step 5](#5-choose-the-settings-optional).
 
 | Argument | Meaning |
 | --- | --- |
-| `--input ZIP` | Original archive. Required. |
+| `--input ZIP` | Original archive. Default: `VanillaPlus_v3.3.zip` in the current folder or next to the script. |
 | `--output ZIP` | Archive to create. Default: `<input> DH.zip` next to the input. |
 | `--optimize` | Start only with the [optimizations](#performance-optimizations) that keep the image unchanged, not with the recommended settings. |
 | `--neutral` | Start with every option switched off, like the original shader. |
@@ -243,8 +231,7 @@ writes a settings file, see [step 5](#5-choose-the-settings-optional).
 | `--try-unknown-version` | Try the patch on a version of the shader that is not supported yet. Every edit still has to fit. |
 | `--dry-run` | Run every step and check, but write nothing. |
 | `--overwrite` | Replace the output if it exists. The input is always protected. |
-| `--show-diff` | Print a diff. It quotes the original shader, so do not publish it. |
-| `--verbose` | Log every step. |
+| `--verbose` | List every step. |
 | `--version` | Print the version of the patcher. |
 
 The exit code is 0 on success, 1 if patching failed and 2 for wrong arguments.
@@ -478,8 +465,8 @@ default. Only long shadows of distant mountains at sunrise and sunset can get lo
 | `it was zipped inside an extra folder` | Use the original ZIP. The `shaders` folder has to be at the top level. |
 | `This archive is already patched` | Use the original download as the input. |
 | `Output already exists` | Choose another name or add `--overwrite`. |
-| `Failed to spawn: vanilla-plus-dh` | Run the command in the project folder, where `pyproject.toml` is. |
-| `No module named vanilla_plus_dh` | Without uv, set `PYTHONPATH` to `src` as shown in step 1. |
+| `The folder 'patch' is missing` | Extract the whole ZIP file of the release. The scripts in the source code of this repository do not work alone. |
+| `unzip is not installed` | Install the package `unzip` of your distribution. |
 | No LODs with the shader | Check that they appear without a shader and that DH rendering is on. Then reload the shader. |
 | Gap between chunks and LODs | Raise **LOD Overlap**. While moving fast, chunks may simply not have loaded yet. |
 | LODs show through nearby terrain | Lower **LOD Overlap**. |
@@ -529,7 +516,12 @@ shader or Iris' `patched_shaders` folder, because both contain the original code
 
 ## Development
 
+The edits are defined in a Python package, which is also what the tests and tools use.
+`tools/build_release.py` writes them to plain files and packs these with the scripts. The
+tests check that the scripts and the package create the same archive, byte for byte.
+
 ```text
+scripts/                Scripts of the release, for players
 src/vanilla_plus_dh/
 ├── cli.py              Command line
 ├── patcher.py          Workflow: extract, identify, edit, verify, pack
@@ -540,7 +532,7 @@ src/vanilla_plus_dh/
 ├── optimizations/      One module per shader version
 └── glsl/lib/vpdh/      GLSL modules of this project
 tests/                  Automated tests with a synthetic shader pack
-tools/                  Developer checks that need OpenGL
+tools/                  Builds the release, developer checks that need OpenGL
 docs/                   Technical documentation
 ```
 
@@ -550,7 +542,15 @@ Run the automated tests. They need neither the shader nor Minecraft:
 uv run python -m unittest discover --start-directory tests --top-level-directory .
 ```
 
-The tools compile and render the real shader. They need Linux with Mesa and your own copy
+Build the release, or run the package directly. Only the package has `--show-diff`, which
+prints a diff. It quotes the original shader, so do not publish it.
+
+```bash
+uv run python tools/build_release.py vanilla-plus-dh-patcher.zip
+uv run vanilla-plus-dh --input VanillaPlus_v3.3.zip --show-diff
+```
+
+The other tools compile and render the real shader. They need Linux with Mesa and your own copy
 of the pack:
 
 ```bash
@@ -565,7 +565,7 @@ uv run --extra gl-tools python tools/render_scene.py PATCHED.zip OUTPUT_FOLDER
 ```
 
 To support another version, study it, add a module next to `patches/v3_3.py` and register
-it in `patches/__init__.py`. Never commit shader files, patched archives or diffs.
+it at the end of `patches/__init__.py`. Never commit shader files, patched archives or diffs.
 
 ## Credits and references
 

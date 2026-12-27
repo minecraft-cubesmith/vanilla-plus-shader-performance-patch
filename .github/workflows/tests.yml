@@ -23,6 +23,7 @@ jobs:
       - run: python -m pip install .
       - run: python -m unittest discover --start-directory tests --top-level-directory . --verbose
       - run: vanilla-plus-dh --help
+      - run: python tools/build_release.py release.zip
 
   glsl:
     # Compiles this project's GLSL inside the synthetic pack, not the real shader.

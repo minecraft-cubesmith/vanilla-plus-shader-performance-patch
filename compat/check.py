@@ -16,9 +16,9 @@ from run import newest_stable, project_versions, read_url, short_version
 CACHE = Path(os.environ.get("COMPAT_CACHE", Path.home() / ".cache/compatibility-check"))
 TOOLS = Path(__file__).resolve().parent.parent / "tools"
 
-# What the patch uses from Iris, the way it is written in the classes of Iris. The programs
-# dh_terrain and dh_water come from DhTerrain and DhWater, and dhProjectionInverse is made
-# from dhProjection.
+# What the patch uses from Iris, the way it is written in the classes of Iris. The
+# programs dh_terrain and dh_water come from DhTerrain and DhWater, and
+# dhProjectionInverse is made from dhProjection.
 IRIS_NAMES = (
     "DhTerrain",
     "DhWater",
@@ -66,15 +66,9 @@ def content_of(archive):
         return b"\n".join(stream.read(name) for name in names)
 
 
-def run_tool(*command, source=None):
+def run_tool(*command):
     """Run a program. Returns what it printed if it failed, else None."""
-    environment = {**os.environ, **({"PYTHONPATH": str(source)} if source else {})}
-    process = subprocess.run(
-        [sys.executable, *map(str, command)],
-        capture_output=True,
-        text=True,
-        env=environment,
-    )
+    process = subprocess.run([*map(str, command)], capture_output=True, text=True)
     return process.stdout + process.stderr if process.returncode else None
 
 
@@ -82,16 +76,15 @@ def check_shader(shader, artifact, folder):
     """Patch and compile the shader. Returns the problem, or None."""
     with zipfile.ZipFile(artifact) as stream:
         stream.extractall(folder / "patcher")
-    source = next((folder / "patcher").glob("**/vanilla_plus_dh/__main__.py"))
+    script = next((folder / "patcher").glob("*/patch.sh"))
     patched = folder / "patched.zip"
     return (
         run_tool(
-            *("-m", "vanilla_plus_dh", "--try-unknown-version"),
+            *("bash", script, "--try-unknown-version"),
             *("--input", shader, "--output", patched),
-            source=source.parent.parent,
         )
-        or run_tool(TOOLS / "check_glsl.py", patched)
-        or run_tool(TOOLS / "check_core.py", patched)
+        or run_tool(sys.executable, TOOLS / "check_glsl.py", patched)
+        or run_tool(sys.executable, TOOLS / "check_core.py", patched)
     )
 
 

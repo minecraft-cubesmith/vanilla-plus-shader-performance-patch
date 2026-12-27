@@ -400,7 +400,7 @@ def _forward_edits() -> list[Edit]:
                 identifier="lod-surface-call",
                 path=path,
                 position=Position.BEFORE,
-                anchor=r"^\s*sceneColor\.rgb\s*=\s*toLinear\(",
+                anchor=r"^[ \t]*sceneColor\.rgb\s*=\s*toLinear\(",
                 payload=(
                     "#ifdef VPDH_LOD\n"
                     "vpdh_prepareSurface(sceneColor);\n"
@@ -466,7 +466,7 @@ def _composite_edits() -> list[Edit]:
                     identifier="composite-resolve-depth",
                     path=path,
                     position=Position.AFTER,
-                    anchor=r"^\s*position1\s*=\s*screenToViewSpace\(",
+                    anchor=r"^[ \t]*position1\s*=\s*screenToViewSpace\(",
                     payload=_guarded(
                         code="vpdh_resolveDepth(sceneDepth, position0, position1);"
                     ),
@@ -503,7 +503,7 @@ def _temporal_edits() -> list[Edit]:
                 identifier="reprojection-depth",
                 path=path,
                 position=Position.AFTER,
-                anchor=rf"^\s*float {variable}\s*=\s*texture\(depthtex1\b",
+                anchor=rf"^[ \t]*float {variable}\s*=\s*texture\(depthtex1\b",
                 payload=_guarded(
                     code=f"{variable} = vpdh_equivalentDepth({variable});"
                 ),

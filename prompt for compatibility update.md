@@ -41,8 +41,12 @@ release.
 
 - **A new version of Vanilla Plus:** compare it with the last supported one. If the edits still fit, add its name and both
   hashes to a new entry in `src/vanilla_plus_dh/patches/__init__.py`, which can use the same modules. If they do not, copy
-  the modules `patches/v3_3.py` and `optimizations/*v3_3.py` for the new version and correct the anchors. Keep the old
-  version supported. The patcher prints both hashes for an unknown shader.
+  the modules `patches/v3_3.py` and `optimizations/*v3_3.py` for the new version and correct the anchors. Put the new
+  entry last: `patch.sh` and `patch.ps1` get the last one only. The old release stays in the table for the old shader.
+  Both scripts print the hashes of an unknown shader.
+- **The edits are defined in Python, but players get scripts.** `tools/build_release.py` writes the edits to plain files for
+  `scripts/patch.sh` (Linux, macOS) and `scripts/patch.ps1` (Windows). Tests make sure that both create exactly the same
+  archive as the Python package. A new kind of edit has to work in all three.
 - **Changes are insertions only.** Never replace or delete text of the shader, and never copy its code into this
   repository.
 - **A new version of Iris:** the check looks for the names in `IRIS_NAMES` of `compat/check.py`. If one is gone, find out what
@@ -74,8 +78,7 @@ Versions have the form `A.B.C`.
 
   ```sh
   uv run python -m unittest discover --start-directory tests --top-level-directory .
-  git add --all
-  git archive --prefix=vanilla-plus-dh-patcher/ --output=/tmp/vanilla-plus-dh-patcher-NEW_VERSION.zip "$(git write-tree)"
+  uv run python tools/build_release.py /tmp/vanilla-plus-dh-patcher-NEW_VERSION.zip
   ```
 
 - Check the new build with all versions. This also writes the new rows of the table:
@@ -107,7 +110,7 @@ Only if all tests and the check have passed:
 3. Create the release. Tag and title are the version without a `v`:
 
    ```sh
-   git archive --prefix=vanilla-plus-dh-patcher/ --output=/tmp/vanilla-plus-dh-patcher-X.Y.Z.zip HEAD
+   uv run python tools/build_release.py /tmp/vanilla-plus-dh-patcher-X.Y.Z.zip
    gh release create X.Y.Z --target main --title X.Y.Z --notes-file NOTES.md /tmp/vanilla-plus-dh-patcher-X.Y.Z.zip
    ```
 

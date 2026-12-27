@@ -24,7 +24,11 @@ _HEAD: str = """
 #define shadowMapResolution 1024
 #define shadowFilterIterations 4
 
+const float pi = 3.14159265;
+
+float getLuma(vec3 x) { return dot(x, vec3(0.25, 0.5, 0.25)); }
 float linStep(float x, float a, float b) { return clamp((x - a) / (b - a), 0.0, 1.0); }
+float saturate(float x) { return clamp(x, 0.0, 1.0); }
 vec2 saturate(vec2 x) { return clamp(x, vec2(0.0), vec2(1.0)); }
 vec3 saturate(vec3 x) { return clamp(x, vec3(0.0), vec3(1.0)); }
 
@@ -35,12 +39,15 @@ vec2 cubeSmooth(vec2 x) {
 
 _COLORSPACE: str = """
 vec3 toLinear(vec3 x) { return x * x; }
+vec3 LinearToSRGB(vec3 x) { return sqrt(x); }
 """
 
 _ENCODERS: str = """
 vec2 encodeNormal(vec3 normal) { return normal.xy * 0.5 + 0.5; }
 vec4 encodeRGBE8(vec3 color) { return vec4(color, 1.0); }
 float pack2x8(vec2 value) { return dot(value, vec2(0.5)); }
+vec3 decodeNormal(vec2 data) { return vec3(data * 2.0 - 1.0, 0.0); }
+vec2 unpack2x8(float data) { return vec2(data); }
 """
 
 _PALETTE: str = """
@@ -71,6 +78,14 @@ vec3 viewToScreenSpace(vec3 view, mat4 projection, const bool jitter) {
     vec4 clip = projection * vec4(view, 1.0);
     return clip.xyz / clip.w * 0.5 + 0.5;
 }
+
+vec3 viewToScreenSpace(vec3 view) {
+    return viewToScreenSpace(view, gbufferProjection, false);
+}
+
+vec3 viewToSceneSpace(vec3 view) {
+    return (gbufferModelViewInverse * vec4(view, 1.0)).xyz;
+}
 """
 
 _FORWARD: str = """
@@ -96,6 +111,8 @@ flat in int matID;
 in vec2 lightmapUV;
 @INPUTS@
 
+uniform float frameTimeCounter;
+uniform vec3 lightDir;
 uniform sampler2DShadow shadowtex0;
 uniform sampler2DShadow shadowtex1;
 
@@ -116,7 +133,7 @@ vec3 shadowFiltered(vec3 position) {
 void main() {
     sceneColor = tint;
     sceneColor.rgb = toLinear(tint.rgb);
-    float diffuse = max(vertexNormal.y, 0.0);
+    float diffuse = max(dot(vertexNormal, lightDir), 0.0);
     vec3 shadow = vec3(diffuse);
     if (diffuse > 1e-8) shadow *= shadowFiltered(vec3(0.5));
     sceneColor.rgb *= shadow * float(matID);
@@ -232,17 +249,25 @@ layout(location = 1) out vec3 godrayMask;
 
 in vec2 uv;
 
+flat in mat4x3 lightColor;
+
 uniform sampler2D colortex0;
+uniform sampler2D colortex1;
 uniform sampler2D colortex3;
+uniform sampler2D colortex9;
+uniform sampler2D colortex10;
 uniform sampler2D depthtex0;
 uniform sampler2D depthtex1;
 uniform float far, near;
-uniform float eyeAltitude;
+uniform float eyeAltitude, wetness;
+uniform float frameTimeCounter, cloudLightFlip;
 uniform int frameCounter;
 uniform vec3 cameraPosition;
 uniform vec2 viewSize, pixelSize;
-uniform mat4 gbufferProjectionInverse;
+uniform mat4 gbufferModelView, gbufferModelViewInverse;
+uniform mat4 gbufferProjection, gbufferProjectionInverse;
 
+#include "/lib/util/encoders.glsl"
 #include "/lib/util/transforms.glsl"
 #include "/lib/atmos/project.glsl"
 // Fog
@@ -342,21 +367,28 @@ in vec2 uv;
 
 uniform sampler2D colortex0;
 uniform sampler2D depthtex0;
-uniform float centerDepthSmooth;
+uniform float aspectRatio, centerDepthSmooth;
 uniform vec2 viewSize;
 
 float screenToViewSpace(float depth) {
     return depth * 2.0 - 1.0;
 }
 
-vec3 getBokehDoF(sampler2D scene, vec2 coord) {
-    float depth = screenToViewSpace(texture(depthtex0, coord).x);
-    vec2 pixelCoC = vec2(abs(depth - centerDepthSmooth));
+vec2 getCoC(float dist, float focus, vec2 first, vec2 second) {
+    return abs(dist - focus) * first * second;
+}
+
+vec3 getBokehDoF(sampler2D scene, sampler2D depthtex, vec2 coord) {
+    float depth = screenToViewSpace(texture(depthtex, coord).x);
+    float focusDist = screenToViewSpace(centerDepthSmooth);
+    vec2 aperture = vec2(1.0);
+    vec2 fLength = vec2(0.5);
+    vec2 pixelCoC = getCoC(depth, focusDist, aperture, fLength);
     return textureLod(scene, coord + pixelCoC, 0.0).rgb;
 }
 
 void main() {
-    sceneColor = getBokehDoF(colortex0, uv);
+    sceneColor = getBokehDoF(colortex0, depthtex0, uv);
 }
 """
 
@@ -602,11 +634,18 @@ def synthetic_files() -> dict[str, str]:
         ),
         "shaders/lang/en_US.lang": "screen.ATMOS=Atmosphere",
         "shaders/lib/head.glsl": _HEAD,
-        "shaders/settings.glsl": "#define bloomEnabled\n#define taaEnabled\n",
+        "shaders/settings.glsl": (
+            "#define bloomEnabled\n#define taaEnabled\n#define cloudVolumeClip 1000\n"
+            "#define cloudVolumeDepth 10\n"
+        ),
         "shaders/lib/util/colorspace.glsl": _COLORSPACE,
         "shaders/lib/util/encoders.glsl": _ENCODERS,
         "shaders/lib/util/transforms.glsl": _TRANSFORMS,
-        "shaders/lib/atmos/project.glsl": "const float projectionScale = 1.0;\n",
+        "shaders/lib/atmos/project.glsl": (
+            "vec2 projectSky(vec3 direction, int index) {\n"
+            "    return direction.xz * 0.5 + 0.5 + float(index);\n"
+            "}\n"
+        ),
         "shaders/lib/atmos/colorsDefault.glsl": _PALETTE,
         "shaders/lib/atmos/colorsEnd.glsl": _PALETTE,
         "shaders/lib/atmos/colorsNether.glsl": _NETHER_PALETTE,
@@ -659,9 +698,7 @@ def synthetic_files() -> dict[str, str]:
         "shaders/world0/composite.fsh": (
             '#version 400 compatibility\n#include "/program/post/bloom.fsh"\n'
         ),
-        "shaders/world0/composite.vsh": (
-            '#version 400 compatibility\n#include "/lib/head.glsl"\n'
-        ),
+        "shaders/world0/composite.vsh": _FULL_SCREEN,
         "shaders/world0/prepare1.fsh": '#include "/program/deferred/skyboxApply.fsh"\n',
         "shaders/world0/composite15.vsh": _FULL_SCREEN,
         "shaders/world0/composite15.fsh": '#include "/program/grade/grading.fsh"\n',
