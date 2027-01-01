@@ -44,7 +44,7 @@ Two mods do what a shader pack cannot do itself, and they work well with it:
 |---|---|---|---|
 | **26.4.X** | **3.3** | [1.1.2](https://github.com/minecraft-cubesmith/vanilla-plus-shader-performance-patch/releases/tag/1.1.2) | Iris 1.12.5, Distant Horizons 3.5.0 |
 
-Last automatic check: 2026-12-27.
+Last automatic check: 2027-01-01.
 <!-- compatibility:end -->
 
 `26.4.X` stands for every release that begins with 26.4 and exists at the time of the check. The check
